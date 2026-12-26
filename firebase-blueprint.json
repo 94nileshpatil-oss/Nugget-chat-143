@@ -1,0 +1,2524 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator registry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin record was created."
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public non-PII user profile storing Front DP, Back DP, and profile display attributes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "User ID matching Firebase Auth UID."
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID."
+        },
+        "numericId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[0-9]+$",
+          "description": "Deterministic numeric display UID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Display nickname."
+        },
+        "avatar": {
+          "type": "string",
+          "maxLength": 250000,
+          "description": "Front DP avatar URL or compressed cropped data URL."
+        },
+        "frontDP": {
+          "type": "string",
+          "maxLength": 250000,
+          "description": "Front DP circular avatar URL or compressed cropped data URL."
+        },
+        "backDP": {
+          "type": "string",
+          "maxLength": 280000,
+          "description": "Back DP 16:9 banner URL or compressed cropped data URL."
+        },
+        "coverPhoto": {
+          "type": "string",
+          "maxLength": 280000,
+          "description": "Optional alias for Back DP banner URL."
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Short profile bio."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["male", "female", "secret"],
+          "description": "Display gender option."
+        },
+        "age": {
+          "type": "integer",
+          "description": "Display age."
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display country."
+        },
+        "countryFlag": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Country flag emoji."
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Preferred language label."
+        },
+        "level": {
+          "type": "integer",
+          "description": "User level badge."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin", "co-host"],
+          "description": "Verified role."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Coin balance."
+        },
+        "equippedFrame": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional equipped avatar frame ID."
+        },
+        "equippedBubble": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional equipped chat bubble ID."
+        },
+        "equippedTheme": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional active 24h room theme ID or 'none' when disabled."
+        },
+        "ownedFrames": {
+          "type": "array",
+          "description": "Bounded array (<=100) of unlocked avatar frame IDs."
+        },
+        "ownedBubbles": {
+          "type": "array",
+          "description": "Bounded array (<=100) of unlocked chat/comment bubble IDs."
+        },
+        "ownedThemes": {
+          "type": "array",
+          "description": "Bounded array (<=60) of 24-hour time-limited room theme tokens (<themeId>__<expiresAtMs>)."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Visibility boundary marker."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest profile update."
+        },
+        "frontDPUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp when Front DP was updated."
+        },
+        "backDPUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp when Back DP was updated."
+        },
+        "lastLoginDate": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Last server-verified daily reward claim date key (YYYY-MM-DD)."
+        },
+        "loginStreak": {
+          "type": "integer",
+          "description": "Current consecutive daily reward streak day (1..7)."
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "name",
+        "avatar",
+        "level",
+        "role",
+        "coins",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicUser": {
+      "title": "PublicUser",
+      "description": "Non-PII public profile snapshot embedded in rooms, seats, DMs, following, and chat threads.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "User ID matching Firebase Auth UID."
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID."
+        },
+        "numericId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[0-9]+$",
+          "description": "Deterministic numeric display UID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Display nickname supporting Unicode and combining symbols."
+        },
+        "avatar": {
+          "type": "string",
+          "maxLength": 250000,
+          "description": "Public avatar URL or compact Front DP data URL."
+        },
+        "frontDP": {
+          "type": "string",
+          "maxLength": 250000,
+          "description": "Optional Front DP URL or compact data URL."
+        },
+        "level": {
+          "type": "integer",
+          "description": "User level badge (1..999)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin", "co-host"],
+          "maxLength": 16,
+          "description": "Public display role."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Public coin balance (0..100000000)."
+        },
+        "equippedFrame": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional equipped avatar frame ID."
+        },
+        "equippedBubble": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional equipped chat bubble ID."
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "numericId",
+        "name",
+        "avatar",
+        "level",
+        "role",
+        "coins"
+      ]
+    },
+    "Room": {
+      "title": "Room",
+      "description": "Live 8-seat audio chatroom with real-time seat occupancy, host metadata, and gift state.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique room identifier."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Display title of the room."
+        },
+        "roomType": {
+          "type": "string",
+          "enum": ["treasure", "private"],
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Room mode discriminator ('treasure' or 'private')."
+        },
+        "isPrivate": {
+          "type": "boolean",
+          "description": "Whether the room is a private couple talk room with Treasure Box, PK Battle, and Gifting disabled."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Category tag of the room."
+        },
+        "adminName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Host display name."
+        },
+        "adminPhoto": {
+          "type": "string",
+          "maxLength": 250000,
+          "description": "Host avatar URL or compressed cropped Front DP."
+        },
+        "adminId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Room admin Firebase Auth UID."
+        },
+        "hostId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Room host user ID."
+        },
+        "hostUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Room host Firebase Auth UID."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user who created the room."
+        },
+        "adminPresent": {
+          "type": "boolean",
+          "description": "Whether the room admin/host is currently present on a seat in the room."
+        },
+        "openToBattle": {
+          "type": "boolean",
+          "description": "Whether the room admin has opted into PK Battle auto-matching."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"],
+          "description": "Visibility boundary enforced by list queries."
+        },
+        "activeUsersCount": {
+          "type": "integer",
+          "description": "Count of active online users in the room."
+        },
+        "treasureProgress": {
+          "type": "integer",
+          "description": "Accumulated coins toward the 1,432-coin room treasure box."
+        },
+        "seats": {
+          "type": "array",
+          "description": "Bounded 8-seat stage array containing seat occupancy and public user info."
+        },
+        "backgroundUrl": {
+          "type": "string",
+          "maxLength": 280000,
+          "description": "Optional room cover image URL or compressed cropped Back DP."
+        },
+        "roomTheme": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional host-applied 24-hour room theme token (<themeId>__<expiresAtMs>)."
+        },
+        "currentSong": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Optional active song URL or built-in track identifier for Private Music Rooms."
+        },
+        "lastGiftAnimationFor": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "User ID of the latest gift receiver for golden DP animation."
+        },
+        "lastGiftEventId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Unique event ID for triggering live gift overlay."
+        },
+        "lastGiftSenderName": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Display name of the latest gift sender."
+        },
+        "lastGiftReceiverName": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Display name of the latest gift receiver."
+        },
+        "lastGiftIcon": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Emoji or icon of the latest gift."
+        },
+        "lastGiftName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Name of the latest gift."
+        },
+        "lastGiftCount": {
+          "type": "integer",
+          "description": "Quantity of the latest gift sent (1..999)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "adminName",
+        "adminPhoto",
+        "hostId",
+        "hostUid",
+        "visibility",
+        "activeUsersCount",
+        "treasureProgress",
+        "seats",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomPresence": {
+      "title": "RoomPresence",
+      "description": "Per-user live presence record inside a specific room without PII.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "User ID matching Firebase Auth UID."
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent room ID."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Query boundary marker for room presence."
+        },
+        "numericId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[0-9]+$",
+          "description": "Public numeric display UID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "User display name."
+        },
+        "avatar": {
+          "type": "string",
+          "maxLength": 250000,
+          "description": "User public avatar URL or compressed cropped Front DP."
+        },
+        "level": {
+          "type": "integer",
+          "description": "User level badge."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin", "co-host"],
+          "description": "User display role."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Public coin count."
+        },
+        "equippedFrame": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional equipped avatar frame ID."
+        },
+        "equippedBubble": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional equipped chat bubble ID."
+        },
+        "updatedAtMs": {
+          "type": "integer",
+          "description": "Client heartbeat epoch milliseconds for active online filtering."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest presence heartbeat."
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "roomId",
+        "visibility",
+        "numericId",
+        "name",
+        "avatar",
+        "level",
+        "role",
+        "coins",
+        "updatedAt"
+      ]
+    },
+    "RoomMessage": {
+      "title": "RoomMessage",
+      "description": "Immutable live chat, entry notification, or gift message inside a room, retained for 24 hours and auto-deleted after 24 hours.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique message ID."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent room ID."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Query boundary marker for room chat messages."
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the message author."
+        },
+        "user": {
+          "type": "object",
+          "description": "Public sender snapshot without PII."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Message body."
+        },
+        "time": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Formatted display timestamp."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client ordering epoch in milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server creation timestamp."
+        },
+        "type": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Optional message type ('text', 'sticker', etc.)."
+        },
+        "stickerUrl": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Optional sticker asset path or token ID."
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional explicit message text."
+        },
+        "giftData": {
+          "type": "object",
+          "$ref": "#/entities/GiftData",
+          "description": "Optional gift metadata when message represents a gift."
+        }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "visibility",
+        "senderUid",
+        "user",
+        "message",
+        "time",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "GiftData": {
+      "title": "GiftData",
+      "description": "Validated gift event metadata embedded in a room gift message for real-time animations across all room members.",
+      "type": "object",
+      "properties": {
+        "giftId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional gift catalog identifier."
+        },
+        "giftName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name of the gift."
+        },
+        "giftIcon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Emoji/icon of the gift."
+        },
+        "giftImage": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Optional image URL for the gift."
+        },
+        "count": {
+          "type": "integer",
+          "description": "Gift quantity multiplier (1..999)."
+        },
+        "receiverName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Display name of the gift recipient."
+        },
+        "receiverId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Recipient user ID (must never equal senderUid)."
+        },
+        "recipientSeatId": {
+          "type": "integer",
+          "description": "Optional occupied seat number (1..8) of the recipient."
+        },
+        "cost": {
+          "type": "integer",
+          "description": "Unit coin cost of the gift (1..100000)."
+        },
+        "animationType": {
+          "type": "string",
+          "enum": ["sparkle", "rocket", "heart", "crown", "dragon"],
+          "maxLength": 32,
+          "description": "Visual overlay animation style."
+        },
+        "previewEmoji": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional preview emoji."
+        }
+      },
+      "required": ["giftName", "giftIcon", "count", "receiverName"]
+    },
+    "RoomGift": {
+      "title": "RoomGift",
+      "description": "Immutable live gift record inside a public chatroom.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique gift record document ID."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent room ID."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "maxLength": 16,
+          "description": "Query boundary marker for public room gifts."
+        },
+        "giftId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Catalog gift identifier."
+        },
+        "giftName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Gift display name."
+        },
+        "giftIcon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Gift emoji/icon."
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Sender Firebase Auth UID."
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Sender display name."
+        },
+        "receiverId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Recipient user ID (cannot equal senderId)."
+        },
+        "receiverName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Recipient display name."
+        },
+        "price": {
+          "type": "integer",
+          "description": "Total coin cost of the gift (1..10000000)."
+        },
+        "count": {
+          "type": "integer",
+          "description": "Gift quantity multiplier (1..999)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server creation timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "visibility",
+        "giftId",
+        "giftName",
+        "senderId",
+        "senderName",
+        "receiverId",
+        "receiverName",
+        "price",
+        "createdAt"
+      ]
+    },
+    "RtcSignal": {
+      "title": "RtcSignal",
+      "description": "Targeted WebRTC SDP offer/answer/hello signaling record between two peers in a room.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Signal document ID."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent room ID."
+        },
+        "fromUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Sender Firebase Auth UID."
+        },
+        "toUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Recipient Firebase Auth UID."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["offer", "answer", "hello"],
+          "maxLength": 16,
+          "description": "WebRTC signal message type."
+        },
+        "sdp": {
+          "type": "string",
+          "maxLength": 24000,
+          "description": "Optional SDP payload with gathered ICE candidates."
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Peer negotiation session identifier."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client timestamp in milliseconds."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "fromUid",
+        "toUid",
+        "type",
+        "sessionId",
+        "createdAtMs",
+        "updatedAt"
+      ]
+    },
+    "RoomAudioState": {
+      "title": "RoomAudioState",
+      "description": "Shared live room music playback state synced across all room participants.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Audio state singleton ID ('music')."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent room ID."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "maxLength": 16,
+          "description": "Public room music visibility marker."
+        },
+        "djUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user controlling music."
+        },
+        "djName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Display name of the user controlling music."
+        },
+        "trackId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Identifier of the active track."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Song title."
+        },
+        "artist": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Song artist."
+        },
+        "isPlaying": {
+          "type": "boolean",
+          "description": "Whether room music is actively playing."
+        },
+        "isLoop": {
+          "type": "boolean",
+          "description": "Whether loop mode is enabled."
+        },
+        "volume": {
+          "type": "number",
+          "description": "Normalized music volume between 0 and 1."
+        },
+        "positionSec": {
+          "type": "number",
+          "description": "Track playback position in seconds at update time."
+        },
+        "startedAtMs": {
+          "type": "integer",
+          "description": "Client epoch ms corresponding to positionSec=0."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "visibility",
+        "djUid",
+        "djName",
+        "trackId",
+        "title",
+        "artist",
+        "isPlaying",
+        "isLoop",
+        "volume",
+        "positionSec",
+        "startedAtMs",
+        "updatedAt"
+      ]
+    },
+    "RoomSeat": {
+      "title": "RoomSeat",
+      "description": "Individual live audio seat slot (seat-1 through seat-8) inside a room.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": ["seat-1", "seat-2", "seat-3", "seat-4", "seat-5", "seat-6", "seat-7", "seat-8"],
+          "description": "Deterministic seat document ID."
+        },
+        "seatNumber": {
+          "type": "integer",
+          "description": "1-based seat slot number from 1 to 8."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent room ID."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Query boundary marker for room seats."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["empty", "occupied", "locked"],
+          "description": "Current occupancy state of the audio seat."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Occupant Firebase Auth UID when occupied, or null when empty."
+        },
+        "numericId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[0-9]+$",
+          "description": "Occupant 6-digit display UID when occupied, or null when empty."
+        },
+        "user": {
+          "type": "object",
+          "description": "Occupant public user profile without PII when occupied, or null when empty."
+        },
+        "isSpeaking": {
+          "type": "boolean",
+          "description": "Whether the seat mic is active/unmuted."
+        },
+        "isMuted": {
+          "type": "boolean",
+          "description": "Whether the occupant muted their microphone."
+        },
+        "isLocked": {
+          "type": "boolean",
+          "description": "Whether the host locked this seat slot."
+        },
+        "updatedAtMs": {
+          "type": "integer",
+          "description": "Client epoch milliseconds for seat heartbeat."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest seat state or heartbeat."
+        }
+      },
+      "required": [
+        "id",
+        "seatNumber",
+        "roomId",
+        "visibility",
+        "status",
+        "userId",
+        "numericId",
+        "user",
+        "isSpeaking",
+        "isMuted",
+        "isLocked",
+        "updatedAtMs",
+        "updatedAt"
+      ]
+    },
+    "RoomSeatRequest": {
+      "title": "RoomSeatRequest",
+      "description": "Per-user live request to join a non-admin audio seat (2..8) awaiting Room Admin approval.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Request document ID matching requesterUid."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent room ID."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "maxLength": 16,
+          "description": "Query boundary marker for room seat requests."
+        },
+        "requesterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user requesting the seat."
+        },
+        "seatNumber": {
+          "type": "integer",
+          "description": "Requested 1-based non-admin seat slot number from 2 to 8."
+        },
+        "micReady": {
+          "type": "boolean",
+          "description": "Whether the requester has granted microphone access for immediate voice chat."
+        },
+        "user": {
+          "$ref": "#/entities/PublicUser",
+          "type": "object",
+          "description": "Non-PII public profile snapshot of the requesting user."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client ordering epoch in milliseconds."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server timestamp of latest request state."
+        }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "visibility",
+        "requesterUid",
+        "seatNumber",
+        "micReady",
+        "user",
+        "createdAtMs",
+        "updatedAt"
+      ]
+    },
+    "DirectMessageDoc": {
+      "title": "DirectMessageDoc",
+      "description": "Private 1-to-1 direct message between two authenticated users supporting text, room invite links, photos, and gifts.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique direct message ID."
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the message sender."
+        },
+        "receiverUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the message recipient."
+        },
+        "senderUser": {
+          "$ref": "#/entities/PublicUser",
+          "type": "object",
+          "description": "Non-PII public profile snapshot of the sender."
+        },
+        "receiverUser": {
+          "$ref": "#/entities/PublicUser",
+          "type": "object",
+          "description": "Non-PII public profile snapshot of the recipient."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Direct message text, room invite link, photo caption, or gift summary."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["text", "room_invite", "photo", "gift", "gif"],
+          "maxLength": 20,
+          "description": "Optional direct message payload discriminator."
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 180000,
+          "description": "Optional Firebase Storage HTTPS URL, GIF URL, or compact image data URL when type is photo or gif."
+        },
+        "giftData": {
+          "type": "object",
+          "$ref": "#/entities/GiftData",
+          "description": "Optional gift metadata when type is gift."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client epoch milliseconds for chronological sorting."
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Whether the recipient has read this message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "senderUid",
+        "receiverUid",
+        "senderUser",
+        "receiverUser",
+        "message",
+        "createdAtMs",
+        "isRead",
+        "createdAt"
+      ]
+    },
+    "FollowingDoc": {
+      "title": "FollowingDoc",
+      "description": "User following relationship storing non-PII public profile snapshot of followed user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target user ID matching document ID."
+        },
+        "followerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the follower."
+        },
+        "targetUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the followed user."
+        },
+        "targetUser": {
+          "type": "object",
+          "description": "Non-PII public profile snapshot of the followed user."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client epoch milliseconds when followed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when followed."
+        }
+      },
+      "required": [
+        "id",
+        "followerUid",
+        "targetUid",
+        "targetUser",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "UserBlockedDoc": {
+      "title": "UserBlockedDoc",
+      "description": "Per-user DM blocklist entry storing non-PII public profile snapshot of the blocked user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Blocked user ID matching document ID."
+        },
+        "blockerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user who initiated the block."
+        },
+        "targetUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the blocked user."
+        },
+        "targetUser": {
+          "type": "object",
+          "description": "Non-PII public profile snapshot of the blocked user."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client epoch milliseconds when blocked."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server timestamp when blocked."
+        }
+      },
+      "required": [
+        "id",
+        "blockerUid",
+        "targetUid",
+        "targetUser",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "1-to-1 DM conversation metadata indexed by bounded 2-user participants array and lastMessageTime.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic 1-to-1 chat thread ID."
+        },
+        "participants": {
+          "type": "array",
+          "description": "Bounded 2-element array of participant Firebase Auth UIDs."
+        },
+        "userAId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "First sorted participant UID."
+        },
+        "userBId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Second sorted participant UID."
+        },
+        "userA": {
+          "type": "object",
+          "description": "Non-PII public profile snapshot of userA."
+        },
+        "userB": {
+          "type": "object",
+          "description": "Non-PII public profile snapshot of userB."
+        },
+        "lastSenderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the sender of the latest message."
+        },
+        "lastMessage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000,
+          "description": "Preview text of the latest message (or empty string before first message)."
+        },
+        "lastMessageMs": {
+          "type": "integer",
+          "description": "Client epoch milliseconds of the latest message."
+        },
+        "lastMessageTime": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest message for descending ordering."
+        },
+        "userAActive": {
+          "type": "boolean",
+          "description": "Whether userA currently has this conversation open."
+        },
+        "userAActiveAtMs": {
+          "type": "integer",
+          "description": "Client epoch milliseconds of userA latest conversation presence heartbeat."
+        },
+        "userATyping": {
+          "type": "boolean",
+          "description": "Whether userA is currently typing in this conversation."
+        },
+        "userATypingAtMs": {
+          "type": "integer",
+          "description": "Client epoch milliseconds of userA latest typing event."
+        },
+        "userBActive": {
+          "type": "boolean",
+          "description": "Whether userB currently has this conversation open."
+        },
+        "userBActiveAtMs": {
+          "type": "integer",
+          "description": "Client epoch milliseconds of userB latest conversation presence heartbeat."
+        },
+        "userBTyping": {
+          "type": "boolean",
+          "description": "Whether userB is currently typing in this conversation."
+        },
+        "userBTypingAtMs": {
+          "type": "integer",
+          "description": "Client epoch milliseconds of userB latest typing event."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "participants",
+        "userAId",
+        "userBId",
+        "userA",
+        "userB",
+        "lastSenderId",
+        "lastMessage",
+        "lastMessageMs",
+        "lastMessageTime",
+        "updatedAt"
+      ]
+    },
+    "ChatSubMessage": {
+      "title": "ChatSubMessage",
+      "description": "Immutable 1-to-1 message, room_invite, photo, or gift inside /chats/{chatId}/messages/{messageId}.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Message document ID."
+        },
+        "chatId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent chat thread ID."
+        },
+        "participants": {
+          "type": "array",
+          "description": "Bounded 2-element array of participant UIDs."
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Sender Firebase Auth UID."
+        },
+        "receiverId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Receiver Firebase Auth UID."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Message body, ShareChat room invite text, photo caption, or gift summary."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["text", "room_invite", "photo", "gift", "gif"],
+          "maxLength": 20,
+          "description": "Message type discriminator."
+        },
+        "roomId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional invited chatroom ID when type is room_invite."
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 180000,
+          "description": "Optional Firebase Storage HTTPS URL, GIF URL, or compact image data URL when type is photo or gif."
+        },
+        "giftData": {
+          "type": "object",
+          "$ref": "#/entities/GiftData",
+          "description": "Optional gift metadata when type is gift."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client epoch milliseconds."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server creation timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "chatId",
+        "participants",
+        "senderId",
+        "receiverId",
+        "text",
+        "type",
+        "createdAtMs",
+        "timestamp"
+      ]
+    },
+    "PkBattle": {
+      "title": "PkBattle",
+      "description": "Cross-room real-time PK Battle challenge, acceptance, countdown timer, and live gift scores between two active public rooms.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique PK Battle session ID."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "maxLength": 16,
+          "description": "Public query boundary marker."
+        },
+        "roomIds": {
+          "type": "array",
+          "description": "Bounded 2-element array [challengerRoomId, targetRoomId] for array-contains room subscriptions."
+        },
+        "challengerRoomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Room ID initiating the PK battle request."
+        },
+        "challengerRoomName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Display name of the challenger room."
+        },
+        "challengerAdminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the challenger room admin."
+        },
+        "challengerAdminName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Display name of the challenger room admin."
+        },
+        "challengerAdminPhoto": {
+          "type": "string",
+          "maxLength": 250000,
+          "description": "Avatar URL of the challenger room admin."
+        },
+        "targetRoomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Room ID receiving the PK battle request."
+        },
+        "targetRoomName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Display name of the target room."
+        },
+        "targetAdminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the target room admin."
+        },
+        "targetAdminName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Display name of the target room admin."
+        },
+        "targetAdminPhoto": {
+          "type": "string",
+          "maxLength": 250000,
+          "description": "Avatar URL of the target room admin."
+        },
+        "durationSec": {
+          "type": "integer",
+          "enum": [900, 1800, 3600],
+          "description": "Selected battle duration in seconds (15 min = 900, 30 min = 1800, 1 hour = 3600)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "active", "declined", "cancelled", "ended"],
+          "maxLength": 16,
+          "description": "PK battle lifecycle status."
+        },
+        "challengerScore": {
+          "type": "integer",
+          "description": "Accumulated gift coin score for the challenger room."
+        },
+        "targetScore": {
+          "type": "integer",
+          "description": "Accumulated gift coin score for the target room."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client creation epoch milliseconds."
+        },
+        "startedAtMs": {
+          "type": "integer",
+          "description": "Client battle start epoch milliseconds once accepted (0 while pending)."
+        },
+        "endsAtMs": {
+          "type": "integer",
+          "description": "Client battle end epoch milliseconds once accepted (0 while pending)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "visibility",
+        "roomIds",
+        "challengerRoomId",
+        "challengerRoomName",
+        "challengerAdminUid",
+        "challengerAdminName",
+        "challengerAdminPhoto",
+        "targetRoomId",
+        "targetRoomName",
+        "targetAdminUid",
+        "targetAdminName",
+        "targetAdminPhoto",
+        "durationSec",
+        "status",
+        "challengerScore",
+        "targetScore",
+        "createdAtMs",
+        "startedAtMs",
+        "endsAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPost": {
+      "title": "UserPost",
+      "description": "Public user profile post uploaded by an authenticated user with photo and/or caption.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Post ID matching document ID."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "maxLength": 16,
+          "description": "Explicit query boundary marker."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the post author."
+        },
+        "authorUser": {
+          "$ref": "#/entities/PublicUser",
+          "description": "Non-PII public profile snapshot of the post author."
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 180000,
+          "description": "Firebase Storage HTTPS URL or compressed image data URL."
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Post text caption."
+        },
+        "likes": {
+          "type": "array",
+          "description": "Bounded list of unique Firebase Auth UIDs of users who liked this post (max 1000)."
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Synchronized count of likes matching likes.size()."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client creation epoch milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "visibility",
+        "authorUid",
+        "authorUser",
+        "imageUrl",
+        "caption",
+        "likes",
+        "likesCount",
+        "createdAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPostLike": {
+      "title": "UserPostLike",
+      "description": "Atomic per-user like record for a user profile post.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Like document ID matching likerUid."
+        },
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent post document ID."
+        },
+        "likerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user who liked the post."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "maxLength": 16,
+          "description": "Explicit query boundary marker."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client creation epoch milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server creation timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "postId",
+        "likerUid",
+        "visibility",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "UserPostComment": {
+      "title": "UserPostComment",
+      "description": "Public comment left by an authenticated user on a user profile post.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Comment document ID."
+        },
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent post document ID."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "maxLength": 16,
+          "description": "Explicit query boundary marker."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the commenter."
+        },
+        "authorUser": {
+          "$ref": "#/entities/PublicUser",
+          "description": "Sanitized non-PII public profile snapshot of the commenter."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Comment text content."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client creation epoch milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server creation timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "postId",
+        "visibility",
+        "authorUid",
+        "authorUser",
+        "text",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "FollowerDoc": {
+      "title": "FollowerDoc",
+      "description": "Public per-user follower record synchronized atomically with the follower's following subcollection.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Follower document ID matching followerUid."
+        },
+        "followerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the follower."
+        },
+        "targetUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the followed profile owner."
+        },
+        "followerUser": {
+          "$ref": "#/entities/PublicUser",
+          "description": "Sanitized non-PII public user snapshot of the follower."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "maxLength": 16,
+          "description": "Explicit query boundary marker."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client creation epoch milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server creation timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "followerUid",
+        "targetUid",
+        "followerUser",
+        "visibility",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "ShakeQueueEntry": {
+      "title": "ShakeQueueEntry",
+      "description": "Public matchmaking entry for a user actively shaking to discover an anonymous chat partner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Queue document ID matching seekerUid."
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user shaking to match."
+        },
+        "alias": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Anonymous non-PII nickname for the shake session."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["searching", "matched"],
+          "maxLength": 16,
+          "description": "Current matchmaking state."
+        },
+        "matchedSessionId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Assigned ShakeSession ID once matched, or empty string while searching."
+        },
+        "matchedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Peer UID who completed the match, or empty string while searching."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "maxLength": 16,
+          "description": "Explicit query boundary marker."
+        },
+        "updatedAtMs": {
+          "type": "integer",
+          "description": "Client epoch milliseconds for freshness filtering."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "alias",
+        "status",
+        "matchedSessionId",
+        "matchedByUid",
+        "visibility",
+        "updatedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShakeSession": {
+      "title": "ShakeSession",
+      "description": "Anonymous and participant-private 1-to-1 Shake and Chat session with optional mutual identity reveal.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique ShakeSession document ID."
+        },
+        "participants": {
+          "type": "array",
+          "description": "Two-element list of matched Firebase Auth UIDs."
+        },
+        "userAId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "First participant UID."
+        },
+        "userBId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Second participant UID."
+        },
+        "aliasA": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Anonymous nickname for userA."
+        },
+        "aliasB": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Anonymous nickname for userB."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "ended"],
+          "maxLength": 16,
+          "description": "Lifecycle status of the anonymous session."
+        },
+        "revealA": {
+          "type": "boolean",
+          "description": "Whether userA consented to reveal their profile."
+        },
+        "revealB": {
+          "type": "boolean",
+          "description": "Whether userB consented to reveal their profile."
+        },
+        "revealedUserA": {
+          "$ref": "#/entities/PublicUser",
+          "description": "Optional non-PII public profile of userA when revealA is true."
+        },
+        "revealedUserB": {
+          "$ref": "#/entities/PublicUser",
+          "description": "Optional non-PII public profile of userB when revealB is true."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client creation epoch milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "participants",
+        "userAId",
+        "userBId",
+        "aliasA",
+        "aliasB",
+        "status",
+        "revealA",
+        "revealB",
+        "createdAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShakeMessage": {
+      "title": "ShakeMessage",
+      "description": "Immutable participant-private real-time message in an anonymous Shake and Chat session.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique message document ID."
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent ShakeSession ID."
+        },
+        "participants": {
+          "type": "array",
+          "description": "Two-element list of session participant UIDs."
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated sender UID."
+        },
+        "senderAlias": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Anonymous sender nickname."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Message text content."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client creation epoch milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server creation timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "sessionId",
+        "participants",
+        "senderId",
+        "senderAlias",
+        "text",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "RoomCoHost": {
+      "title": "RoomCoHost",
+      "description": "Verified co-host moderator record inside a live audio room.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID matching co-host Firebase Auth UID."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent room ID."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "maxLength": 16,
+          "description": "Explicit query boundary marker."
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Co-host Firebase Auth UID."
+        },
+        "addedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID who granted co-host role."
+        },
+        "user": {
+          "$ref": "#/entities/PublicUser",
+          "description": "Non-PII public user snapshot of the co-host."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client creation epoch milliseconds."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "visibility",
+        "uid",
+        "addedByUid",
+        "user",
+        "createdAtMs",
+        "updatedAt"
+      ]
+    },
+    "RoomUserReport": {
+      "title": "RoomUserReport",
+      "description": "User moderation report inside a live audio room.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique report document ID."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent room ID."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "maxLength": 16,
+          "description": "Explicit query boundary marker."
+        },
+        "targetUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reported user Firebase Auth UID."
+        },
+        "reporterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reporter Firebase Auth UID."
+        },
+        "reporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Display name of the reporter."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Moderation report reason."
+        },
+        "targetUser": {
+          "$ref": "#/entities/PublicUser",
+          "description": "Non-PII public user snapshot of the reported user."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client creation epoch milliseconds."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "visibility",
+        "targetUid",
+        "reporterUid",
+        "reporterName",
+        "reason",
+        "targetUser",
+        "createdAtMs",
+        "updatedAt"
+      ]
+    },
+    "RoomBlockedUser": {
+      "title": "RoomBlockedUser",
+      "description": "Room-level blocked user record enforced against room participation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID matching blocked user Firebase Auth UID."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent room ID."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "maxLength": 16,
+          "description": "Explicit query boundary marker."
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Blocked user Firebase Auth UID."
+        },
+        "blockedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Moderator Firebase Auth UID who blocked the user."
+        },
+        "blockedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Display name of the moderator who blocked the user."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Reason for blocking user."
+        },
+        "user": {
+          "$ref": "#/entities/PublicUser",
+          "description": "Non-PII public user snapshot of the blocked user."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client creation epoch milliseconds."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Verified server timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "visibility",
+        "uid",
+        "blockedByUid",
+        "blockedByName",
+        "reason",
+        "user",
+        "createdAtMs",
+        "updatedAt"
+      ]
+    },
+    "CoinRequest": {
+      "title": "CoinRequest",
+      "description": "Pending coin purchase approval request reviewed exclusively by App Official (Owner).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "numericId": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "userAvatar": { "type": "string", "maxLength": 2048 },
+        "coins": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+        "priceLabel": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "paymentId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "rejectionReason": { "type": ["string", "null"], "maxLength": 300 },
+        "reviewedByUid": { "type": ["string", "null"], "maxLength": 128 },
+        "createdAtMs": { "type": "integer" },
+        "updatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "numericId",
+        "userName",
+        "userAvatar",
+        "coins",
+        "priceLabel",
+        "paymentId",
+        "status",
+        "createdAtMs",
+        "updatedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyRewardClaim": {
+      "title": "DailyRewardClaim",
+      "description": "Server-verified daily login reward claim or server-clock sync record under a user's dailyRewards subcollection.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dateKey": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "rewardCoins": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "streakDay": { "type": "integer", "minimum": 0, "maximum": 7 },
+        "claimedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "uid",
+        "dateKey",
+        "rewardCoins",
+        "streakDay",
+        "claimedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Server-managed administrator UIDs."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public non-PII user profiles storing Front DP and Back DP."
+    },
+    "/users/{userId}/following/{targetUid}": {
+      "schema": { "$ref": "#/entities/FollowingDoc" },
+      "description": "Per-user following list storing non-PII followed user snapshots."
+    },
+    "/users/{userId}/followers/{followerUid}": {
+      "schema": { "$ref": "#/entities/FollowerDoc" },
+      "description": "Public per-user followers list storing non-PII follower user snapshots."
+    },
+    "/users/{userId}/blockedUsers/{targetUid}": {
+      "schema": { "$ref": "#/entities/UserBlockedDoc" },
+      "description": "Per-user DM blocklist storing non-PII blocked user snapshots."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/Room" },
+      "description": "Live 8-seat voice chatrooms synced in real time."
+    },
+    "/rooms/{roomId}/seats/{seatId}": {
+      "schema": { "$ref": "#/entities/RoomSeat" },
+      "description": "Per-slot real-time seat occupancy documents (seat-1..seat-8)."
+    },
+    "/rooms/{roomId}/seatRequests/{requesterUid}": {
+      "schema": { "$ref": "#/entities/RoomSeatRequest" },
+      "description": "Per-user live seat requests (seats 2..8) awaiting Room Admin approval."
+    },
+    "/rooms/{roomId}/presence/{memberUid}": {
+      "schema": { "$ref": "#/entities/RoomPresence" },
+      "description": "Per-user live room presence records."
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/RoomMessage" },
+      "description": "Immutable live chat and gift messages per room; retained unchanged for 24 hours and eligible for deletion after 24 hours."
+    },
+    "/rooms/{roomId}/gifts/{giftId}": {
+      "schema": { "$ref": "#/entities/RoomGift" },
+      "description": "Immutable live gift records inside public chatrooms."
+    },
+    "/chatRooms/{roomId}/gifts/{giftId}": {
+      "schema": { "$ref": "#/entities/RoomGift" },
+      "description": "Hardened alias path for immutable live gift records inside public chatrooms."
+    },
+    "/rooms/{roomId}/signals/{signalId}": {
+      "schema": { "$ref": "#/entities/RtcSignal" },
+      "description": "Targeted WebRTC SDP signaling between peers in a room."
+    },
+    "/rooms/{roomId}/audioState/{stateId}": {
+      "schema": { "$ref": "#/entities/RoomAudioState" },
+      "description": "Shared live room music playback state."
+    },
+    "/rooms/{roomId}/coHosts/{coHostUid}": {
+      "schema": { "$ref": "#/entities/RoomCoHost" },
+      "description": "Co-hosts promoted by the room admin."
+    },
+    "/rooms/{roomId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/RoomUserReport" },
+      "description": "Reported user moderation entries inside a room."
+    },
+    "/rooms/{roomId}/blockedUsers/{blockedUid}": {
+      "schema": { "$ref": "#/entities/RoomBlockedUser" },
+      "description": "Blocked user blocklist inside a room."
+    },
+    "/directMessages/{dmId}": {
+      "schema": { "$ref": "#/entities/DirectMessageDoc" },
+      "description": "Private 1-to-1 direct messages between senderUid and receiverUid."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "1-to-1 DM chat threads ordered by lastMessageTime for Frequent Contacts."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatSubMessage" },
+      "description": "Immutable 1-to-1 DM messages and room_invite records."
+    },
+    "/pkBattles/{battleId}": {
+      "schema": { "$ref": "#/entities/PkBattle" },
+      "description": "Cross-room live PK Battle challenges, acceptances, timers, and scores."
+    },
+    "/userPosts/{postId}": {
+      "schema": { "$ref": "#/entities/UserPost" },
+      "description": "Public user profile posts (photos and captions) uploaded by authenticated users."
+    },
+    "/userPosts/{postId}/likes/{likerUid}": {
+      "schema": { "$ref": "#/entities/UserPostLike" },
+      "description": "Per-user atomic like records for user profile posts."
+    },
+    "/userPosts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/UserPostComment" },
+      "description": "Public real-time comments on user profile posts."
+    },
+    "/shakeQueue/{seekerUid}": {
+      "schema": { "$ref": "#/entities/ShakeQueueEntry" },
+      "description": "Live Shake and Chat matchmaking queue entries."
+    },
+    "/shakeSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ShakeSession" },
+      "description": "Anonymous and secure 1-to-1 Shake and Chat sessions."
+    },
+    "/shakeSessions/{sessionId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ShakeMessage" },
+      "description": "Immutable real-time messages inside a Shake and Chat session."
+    },
+    "/users/{userId}/dailyRewards/{claimId}": {
+      "schema": { "$ref": "#/entities/DailyRewardClaim" },
+      "description": "Immutable per-day server-verified daily reward claim records (YYYY-MM-DD) and server-time clock sync (_clock)."
+    },
+    "/coinRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/CoinRequest" },
+      "description": "Coin purchase requests waiting for App Official (Owner) approval or rejection."
+    }
+  }
+}
+

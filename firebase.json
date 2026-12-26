@@ -1,0 +1,9 @@
+{
+  "firestore": {
+    "database": "ai-studio-remixoctachat-d84ada7b-e61a-478f-8a70-43741aef937f",
+    "rules": "firestore.rules"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  }
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#4C1D95" />
+      <stop offset="100%" stop-color="#1E0B38" />
+    </radialGradient>
+  </defs>
+  <circle cx="64" cy="64" r="64" fill="url(#bgGrad)" />
+  <!-- Head -->
+  <circle cx="64" cy="46" r="19" fill="#D8B4FE" />
+  <!-- Shoulders -->
+  <path d="M30 102 C30 78, 44 72, 64 72 C84 72, 98 78, 98 102 C98 114, 30 114, 30 102 Z" fill="#D8B4FE" />
+</svg>

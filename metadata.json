@@ -1,0 +1,10 @@
+{
+  "name": "Nugget Chat",
+  "description": "Social platform featuring 8-seat chat rooms and integrated DM navigation for seamless community and private messaging.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

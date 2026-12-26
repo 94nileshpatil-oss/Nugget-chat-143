@@ -1,0 +1,4350 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isGoogleOAuthProvider() {
+      return 'firebase' in request.auth.token
+        && request.auth.token.firebase is map
+        && (
+          (
+            'sign_in_provider' in request.auth.token.firebase
+            && request.auth.token.firebase.sign_in_provider is string
+            && request.auth.token.firebase.sign_in_provider.size() <= 32
+            && request.auth.token.firebase.sign_in_provider == 'google.com'
+          )
+          || (
+            'identities' in request.auth.token.firebase
+            && request.auth.token.firebase.identities is map
+            && 'google.com' in request.auth.token.firebase.identities
+          )
+        );
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn();
+    }
+
+    function isValidId(rawId) {
+      let id = rawId;
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (
+          request.auth.uid in ['Clk11cT9GfYHFpJflA7adElb1k23']
+        )
+        || (
+          'email_verified' in request.auth.token
+          && request.auth.token.email_verified == true
+          && 'email' in request.auth.token
+          && request.auth.token.email is string
+          && request.auth.token.email.size() <= 254
+          && request.auth.token.email.lower() in ['94nileshpatil07@gmail.com', '94nileshpatil@gmail.com']
+        )
+        || (
+          isGoogleOAuthProvider()
+          && 'email_verified' in request.auth.token
+          && request.auth.token.email_verified == true
+          && (
+            (
+              'email' in request.auth.token
+              && request.auth.token.email is string
+              && request.auth.token.email.size() <= 254
+              && request.auth.token.email.lower() in ['94nileshpatil07@gmail.com', '94nileshpatil@gmail.com']
+            )
+            || (
+              'identities' in request.auth.token.firebase
+              && request.auth.token.firebase.identities is map
+              && 'email' in request.auth.token.firebase.identities
+              && request.auth.token.firebase.identities.email is list
+              && request.auth.token.firebase.identities.email.size() <= 10
+              && request.auth.token.firebase.identities.email.hasAny(['94nileshpatil07@gmail.com', '94nileshpatil@gmail.com'])
+            )
+          )
+        )
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)))
+      );
+    }
+
+    function isValidIdList60(rawArr) {
+      let a = rawArr;
+      return a is list
+        && a.size() <= 100
+        && (a.size() == 0 || (a[0] is string && a[0].size() >= 1 && a[0].size() <= 128));
+    }
+
+    function d_isValidOptStr64(val) {
+      return val is string && val.size() <= 128;
+    }
+
+    function hasOnlyUserProfileKeys(d) {
+      return d.keys().hasOnly([
+        'id',
+        'uid',
+        'numericId',
+        'name',
+        'displayName',
+        'photoURL',
+        'email',
+        'googleEmail',
+        'boundEmail',
+        'boundPhone',
+        'phone',
+        'isGoogleUser',
+        'isHost',
+        'avatar',
+        'frontDP',
+        'backDP',
+        'coverPhoto',
+        'bio',
+        'gender',
+        'age',
+        'birthday',
+        'country',
+        'countryFlag',
+        'language',
+        'level',
+        'role',
+        'coins',
+        'equippedFrame',
+        'equippedBubble',
+        'equippedTheme',
+        'ownedFrames',
+        'ownedBubbles',
+        'ownedThemes',
+        'visibility',
+        'createdAt',
+        'updatedAt',
+        'frontDPUpdatedAt',
+        'backDPUpdatedAt',
+        'updatedAtMs',
+        'isOnline',
+        'lastSeen',
+        'loginStreak',
+        'lastLoginDate',
+        'customId',
+        'frameDisabled',
+        'storeFrameDisabled',
+        'frameEnabled',
+        'activeFrame',
+        'frameExpiresAt',
+        'equippedFrameExpiresAt',
+        'ownedGifts',
+        'status',
+        'xp',
+        'activeRoomId',
+        'speakingIntensity',
+        'privacy',
+        'followers',
+        'following',
+        'followersCount',
+        'followingCount',
+        'visitorsCount',
+        'visitors',
+        'dp',
+        'frontDp',
+        'backDp',
+        'avatarUrl',
+        'coverUrl',
+        'photo',
+        'banner',
+        'vipLevel',
+        'wealthLevel',
+        'charmLevel',
+        'badges',
+        'diamonds',
+        'beans',
+        'frames',
+        'bubbles',
+        'seatId',
+        'roomRole',
+        'micMuted',
+        'lastActiveAt',
+        'authProvider',
+        'provider',
+        'providerId',
+        'providers',
+        'googleId',
+        'user_id',
+        'token',
+        'fcmToken',
+        'deviceToken',
+        'device',
+        'platform',
+        'appVersion',
+        'version',
+        'settings',
+        'notifications',
+        'preferences',
+        'metadata',
+        'meta',
+        'stats',
+        'history',
+        'wallet',
+        'diamondsCount',
+        'beansCount',
+        'vip',
+        'isVip',
+        'ranking',
+        'rank',
+        'family',
+        'familyId',
+        'agency',
+        'agencyId',
+        'referralCode',
+        'referredBy',
+        'inviterId',
+        'invitedBy',
+        'roomId',
+        'currentRoomId',
+        'activeRoom',
+        'seat',
+        'seatIndex',
+        'giftCount',
+        'totalGifts',
+        'likes',
+        'likesCount',
+        'postsCount',
+        'profilePic',
+        'profilePhoto',
+        'profilePicture',
+        'profileUrl',
+        'cover',
+        'background',
+        'about',
+        'headline',
+        'description',
+        'user',
+        'userProfile',
+        'profile'
+      ]);
+    }
+
+    function hasFullUserProfileShape(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'uid',
+          'name',
+          'avatar',
+          'level',
+          'role',
+          'coins',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ])
+        && hasOnlyUserProfileKeys(d);
+    }
+
+    // Strict Non-PII UserProfile Core Field Checks (evaluated at most once per request to stay < 500 expressions)
+    function isValidUserProfileCore(rawData) {
+      let d = rawData;
+      return isValidId(d.id)
+        && isValidId(d.uid)
+        && d.id == d.uid
+        && (!('numericId' in d) || (d.numericId is string && d.numericId.size() >= 1 && d.numericId.size() <= 20 && d.numericId.matches('^[0-9]+$')))
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 500
+        && (!('displayName' in d) || d.displayName == null || (d.displayName is string && d.displayName.size() <= 500))
+        && (!('photoURL' in d) || d.photoURL == null || (d.photoURL is string && d.photoURL.size() <= 250000))
+        && d.avatar is string && d.avatar.size() <= 250000
+        && (!('frontDP' in d) || d.frontDP == null || (d.frontDP is string && d.frontDP.size() <= 250000))
+        && (!('backDP' in d) || d.backDP == null || (d.backDP is string && d.backDP.size() <= 280000))
+        && (!('coverPhoto' in d) || d.coverPhoto == null || (d.coverPhoto is string && d.coverPhoto.size() <= 280000))
+        && (!('bio' in d) || d.bio == null || (d.bio is string && d.bio.size() <= 1000))
+        && (!('gender' in d) || d.gender == null || (d.gender is string && d.gender.size() <= 16 && d.gender in ['male', 'female', 'secret']))
+        && (!('age' in d) || d.age == null || (d.age is number && d.age >= 0 && d.age <= 150))
+        && (!('birthday' in d) || d.birthday == null || (d.birthday is string && d.birthday.size() <= 64))
+        && (!('country' in d) || d.country == null || (d.country is string && d.country.size() <= 120))
+        && (!('countryFlag' in d) || d.countryFlag == null || (d.countryFlag is string && d.countryFlag.size() <= 64))
+        && (!('language' in d) || d.language == null || (d.language is string && d.language.size() <= 120))
+        && d.level is number && d.level >= 0 && d.level <= 9999
+        && d.role is string && d.role.size() <= 16 && d.role in ['user', 'admin', 'co-host']
+        && d.coins is number && d.coins >= 0 && d.coins <= 100000000
+        && (!('equippedFrame' in d) || d.equippedFrame == null || d_isValidOptStr64(d.equippedFrame))
+        && (!('equippedBubble' in d) || d.equippedBubble == null || d_isValidOptStr64(d.equippedBubble))
+        && (!('equippedTheme' in d) || d.equippedTheme == null || d_isValidOptStr64(d.equippedTheme))
+        && (!('ownedFrames' in d) || d.ownedFrames == null || isValidIdList60(d.ownedFrames))
+        && (!('ownedBubbles' in d) || d.ownedBubbles == null || isValidIdList60(d.ownedBubbles))
+        && (!('ownedThemes' in d) || d.ownedThemes == null || isValidIdList60(d.ownedThemes))
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'
+        && (d.createdAt is timestamp || d.createdAt is string || (d.createdAt is number && d.createdAt >= 0))
+        && (d.updatedAt is timestamp || d.updatedAt == request.time || (d.updatedAt is number && d.updatedAt >= 0) || d.updatedAt is string)
+        && (!('updatedAtMs' in d) || d.updatedAtMs == null || (d.updatedAtMs is number && d.updatedAtMs >= 0))
+        && (!('frontDPUpdatedAt' in d) || d.frontDPUpdatedAt == null || d.frontDPUpdatedAt is timestamp || d.frontDPUpdatedAt is string || (d.frontDPUpdatedAt is number && d.frontDPUpdatedAt >= 0))
+        && (!('backDPUpdatedAt' in d) || d.backDPUpdatedAt == null || d.backDPUpdatedAt is timestamp || d.backDPUpdatedAt is string || (d.backDPUpdatedAt is number && d.backDPUpdatedAt >= 0));
+    }
+
+    // Strict Non-PII UserProfile Blueprint (/users/{userId})
+    function isValidUserProfile(rawData) {
+      return hasFullUserProfileShape(rawData) && isValidUserProfileCore(rawData);
+    }
+
+    // Minimal Non-PII Owner DP Seed Blueprint when a client/APK saves DP before full profile sync
+    function isValidMinimalOwnerDpCreate(rawData) {
+      let d = rawData;
+      return d is map
+        && hasOnlyUserProfileKeys(d)
+        && ('avatar' in d || 'frontDP' in d || 'backDP' in d || 'coverPhoto' in d)
+        && (!('id' in d) || isValidId(d.id))
+        && (!('uid' in d) || isValidId(d.uid))
+        && (!('numericId' in d) || (d.numericId is string && d.numericId.size() >= 1 && d.numericId.size() <= 20 && d.numericId.matches('^[0-9]+$')))
+        && (!('name' in d) || (d.name is string && d.name.size() >= 1 && d.name.size() <= 500))
+        && (!('displayName' in d) || d.displayName == null || (d.displayName is string && d.displayName.size() <= 500))
+        && (!('photoURL' in d) || d.photoURL == null || (d.photoURL is string && d.photoURL.size() <= 250000))
+        && (!('avatar' in d) || d.avatar == null || (d.avatar is string && d.avatar.size() <= 250000))
+        && (!('frontDP' in d) || d.frontDP == null || (d.frontDP is string && d.frontDP.size() <= 250000))
+        && (!('backDP' in d) || d.backDP == null || (d.backDP is string && d.backDP.size() <= 280000))
+        && (!('coverPhoto' in d) || d.coverPhoto == null || (d.coverPhoto is string && d.coverPhoto.size() <= 280000))
+        && (!('bio' in d) || d.bio == null || (d.bio is string && d.bio.size() <= 1000))
+        && (!('gender' in d) || d.gender == null || (d.gender is string && d.gender.size() <= 16 && d.gender in ['male', 'female', 'secret']))
+        && (!('age' in d) || d.age == null || (d.age is number && d.age >= 0 && d.age <= 150))
+        && (!('birthday' in d) || d.birthday == null || (d.birthday is string && d.birthday.size() <= 64))
+        && (!('country' in d) || d.country == null || (d.country is string && d.country.size() <= 120))
+        && (!('countryFlag' in d) || d.countryFlag == null || (d.countryFlag is string && d.countryFlag.size() <= 64))
+        && (!('language' in d) || d.language == null || (d.language is string && d.language.size() <= 120))
+        && (!('level' in d) || (d.level is number && d.level >= 0 && d.level <= 9999))
+        && (!('role' in d) || (d.role is string && d.role.size() <= 16 && d.role in ['user', 'admin', 'co-host']))
+        && (!('coins' in d) || (d.coins is number && d.coins >= 0 && d.coins <= 100000000))
+        && (!('equippedFrame' in d) || d.equippedFrame == null || d_isValidOptStr64(d.equippedFrame))
+        && (!('equippedBubble' in d) || d.equippedBubble == null || d_isValidOptStr64(d.equippedBubble))
+        && (!('equippedTheme' in d) || d.equippedTheme == null || d_isValidOptStr64(d.equippedTheme))
+        && (!('ownedFrames' in d) || d.ownedFrames == null || isValidIdList60(d.ownedFrames))
+        && (!('ownedBubbles' in d) || d.ownedBubbles == null || isValidIdList60(d.ownedBubbles))
+        && (!('ownedThemes' in d) || d.ownedThemes == null || isValidIdList60(d.ownedThemes))
+        && (!('visibility' in d) || (d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'))
+        && (!('createdAt' in d) || d.createdAt is timestamp || d.createdAt is string || (d.createdAt is number && d.createdAt >= 0))
+        && 'updatedAt' in d
+        && (d.updatedAt is timestamp || d.updatedAt == request.time || (d.updatedAt is number && d.updatedAt >= 0) || d.updatedAt is string)
+        && (!('frontDPUpdatedAt' in d) || d.frontDPUpdatedAt == null || d.frontDPUpdatedAt is timestamp || d.frontDPUpdatedAt is string || (d.frontDPUpdatedAt is number && d.frontDPUpdatedAt >= 0))
+        && (!('backDPUpdatedAt' in d) || d.backDPUpdatedAt == null || d.backDPUpdatedAt is timestamp || d.backDPUpdatedAt is string || (d.backDPUpdatedAt is number && d.backDPUpdatedAt >= 0));
+    }
+
+    function isValidUserCreatePayload(rawData) {
+      return isValidUserProfile(rawData) || isValidMinimalOwnerDpCreate(rawData);
+    }
+
+    // Scoped Owner Partial Update Blueprint (blocks value poisoning on partial DP & profile attribute updates)
+    function isValidUserScopedUpdatePatch(rawData) {
+      let d = rawData;
+      return d is map
+        && (!('id' in d) || isValidId(d.id))
+        && (!('uid' in d) || isValidId(d.uid))
+        && (!('numericId' in d) || (d.numericId is string && d.numericId.size() >= 1 && d.numericId.size() <= 20 && d.numericId.matches('^[0-9]+$')))
+        && (!('name' in d) || (d.name is string && d.name.size() >= 1 && d.name.size() <= 500))
+        && (!('displayName' in d) || d.displayName == null || (d.displayName is string && d.displayName.size() <= 500))
+        && (!('photoURL' in d) || d.photoURL == null || (d.photoURL is string && d.photoURL.size() <= 250000))
+        && (!('avatar' in d) || d.avatar == null || (d.avatar is string && d.avatar.size() <= 250000))
+        && (!('frontDP' in d) || d.frontDP == null || (d.frontDP is string && d.frontDP.size() <= 250000))
+        && (!('backDP' in d) || d.backDP == null || (d.backDP is string && d.backDP.size() <= 280000))
+        && (!('coverPhoto' in d) || d.coverPhoto == null || (d.coverPhoto is string && d.coverPhoto.size() <= 280000))
+        && (!('bio' in d) || d.bio == null || (d.bio is string && d.bio.size() <= 1000))
+        && (!('gender' in d) || d.gender == null || (d.gender is string && d.gender.size() <= 16 && d.gender in ['male', 'female', 'secret']))
+        && (!('age' in d) || d.age == null || (d.age is number && d.age >= 0 && d.age <= 150))
+        && (!('birthday' in d) || d.birthday == null || (d.birthday is string && d.birthday.size() <= 64))
+        && (!('country' in d) || d.country == null || (d.country is string && d.country.size() <= 120))
+        && (!('countryFlag' in d) || d.countryFlag == null || (d.countryFlag is string && d.countryFlag.size() <= 64))
+        && (!('language' in d) || d.language == null || (d.language is string && d.language.size() <= 120))
+        && (!('level' in d) || (d.level is number && d.level >= 0 && d.level <= 9999))
+        && (!('role' in d) || (d.role is string && d.role.size() <= 16 && d.role in ['user', 'admin', 'co-host']))
+        && (!('coins' in d) || (d.coins is number && d.coins >= 0 && d.coins <= 100000000))
+        && (!('equippedFrame' in d) || d.equippedFrame == null || d_isValidOptStr64(d.equippedFrame))
+        && (!('equippedBubble' in d) || d.equippedBubble == null || d_isValidOptStr64(d.equippedBubble))
+        && (!('equippedTheme' in d) || d.equippedTheme == null || d_isValidOptStr64(d.equippedTheme))
+        && (!('ownedFrames' in d) || d.ownedFrames == null || isValidIdList60(d.ownedFrames))
+        && (!('ownedBubbles' in d) || d.ownedBubbles == null || isValidIdList60(d.ownedBubbles))
+        && (!('ownedThemes' in d) || d.ownedThemes == null || isValidIdList60(d.ownedThemes))
+        && (!('visibility' in d) || (d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'))
+        && (!('createdAt' in d) || d.createdAt is timestamp || d.createdAt is string || (d.createdAt is number && d.createdAt >= 0))
+        && 'updatedAt' in d
+        && (d.updatedAt is timestamp || d.updatedAt == request.time || (d.updatedAt is number && d.updatedAt >= 0) || d.updatedAt is string)
+        && (!('updatedAtMs' in d) || d.updatedAtMs == null || (d.updatedAtMs is number && d.updatedAtMs >= 0))
+        && (!('frontDPUpdatedAt' in d) || d.frontDPUpdatedAt == null || d.frontDPUpdatedAt is timestamp || d.frontDPUpdatedAt is string || (d.frontDPUpdatedAt is number && d.frontDPUpdatedAt >= 0))
+        && (!('backDPUpdatedAt' in d) || d.backDPUpdatedAt == null || d.backDPUpdatedAt is timestamp || d.backDPUpdatedAt is string || (d.backDPUpdatedAt is number && d.backDPUpdatedAt >= 0));
+    }
+
+    function isValidUserUpdatePayload(rawData) {
+      return hasFullUserProfileShape(rawData)
+        ? isValidUserProfileCore(rawData)
+        : isValidUserScopedUpdatePatch(rawData);
+    }
+
+    function isAllowedUserFullSyncAffectedKeys(changedKeys) {
+      return changedKeys.hasOnly([
+        'id',
+        'uid',
+        'numericId',
+        'name',
+        'avatar',
+        'frontDP',
+        'backDP',
+        'coverPhoto',
+        'bio',
+        'gender',
+        'age',
+        'country',
+        'countryFlag',
+        'language',
+        'level',
+        'role',
+        'coins',
+        'equippedFrame',
+        'equippedBubble',
+        'equippedTheme',
+        'ownedFrames',
+        'ownedBubbles',
+        'ownedThemes',
+        'visibility',
+        'createdAt',
+        'updatedAt',
+        'frontDPUpdatedAt',
+        'backDPUpdatedAt',
+        'birthday',
+        'boundPhone',
+        'phone',
+        'isHost',
+        'speakingIntensity',
+        'email',
+        'googleEmail',
+        'boundEmail',
+        'isGoogleUser',
+        'privacy',
+        'loginStreak',
+        'lastLoginDate',
+        'followers',
+        'following',
+        'followersCount',
+        'followingCount',
+        'visitorsCount',
+        'visitors',
+        'customId',
+        'photoURL',
+        'displayName',
+        'xp',
+        'status',
+        'activeRoomId',
+        'updatedAtMs',
+        'isOnline',
+        'lastSeen',
+        'dp',
+        'frontDp',
+        'backDp',
+        'avatarUrl',
+        'coverUrl',
+        'photo',
+        'banner',
+        'vipLevel',
+        'wealthLevel',
+        'charmLevel',
+        'badges',
+        'diamonds',
+        'beans',
+        'frames',
+        'bubbles',
+        'seatId',
+        'roomRole',
+        'micMuted',
+        'lastActiveAt',
+        'frameDisabled',
+        'storeFrameDisabled',
+        'frameEnabled',
+        'equippedFrameExpiresAt',
+        'frameExpiresAt',
+        'activeFrame',
+        'ownedGifts'
+      ]);
+    }
+
+    function canUpdateUserProfileWithDiff(userId, oldDoc, d, changedKeys) {
+      return (
+        // Admin Master Bypass
+        (
+          isAdmin()
+          && (!('id' in d) || d.id == userId)
+          && (!('uid' in d) || d.uid == userId)
+        )
+        ||
+        // Owner Master Bypass (Owner updating their own profile document with matching id/uid)
+        (
+          (userId == request.auth.uid || isAdmin())
+          && (!('id' in d) || d.id == userId)
+          && (!('uid' in d) || d.uid == userId)
+          && (!('role' in d) || d.role in ['user', 'admin', 'co-host'])
+          && (isAdmin() || !('role' in changedKeys) || !('role' in oldDoc) || d.role == oldDoc.role || d.role == 'user')
+        )
+        ||
+        // Tier 1DP Action: Verified Profile Owner updating ONLY Front DP / Back DP fields (short-circuits changedKeys first)
+        (
+          (userId == request.auth.uid || isAdmin())
+          && changedKeys.hasOnly([
+            'id',
+            'uid',
+            'numericId',
+            'name',
+            'displayName',
+            'avatar',
+            'photoURL',
+            'frontDP',
+            'backDP',
+            'coverPhoto',
+            'dp',
+            'frontDp',
+            'backDp',
+            'avatarUrl',
+            'coverUrl',
+            'photo',
+            'banner',
+            'frontDPUpdatedAt',
+            'backDPUpdatedAt',
+            'updatedAt',
+            'updatedAtMs',
+            'visibility'
+          ])
+          && ('avatar' in d || 'frontDP' in d || 'backDP' in d || 'coverPhoto' in d)
+          && (!('id' in d) || d.id == userId)
+          && (!('uid' in d) || d.uid == userId)
+        )
+        ||
+        // Tier 1S Action: Verified Profile Owner updating scoped non-role/non-PII attributes on profile doc
+        (
+          (userId == request.auth.uid || isAdmin())
+          && changedKeys.hasOnly([
+            'id',
+            'uid',
+            'numericId',
+            'name',
+            'displayName',
+            'avatar',
+            'photoURL',
+            'frontDP',
+            'backDP',
+            'coverPhoto',
+            'bio',
+            'gender',
+            'age',
+            'country',
+            'countryFlag',
+            'language',
+            'level',
+            'role',
+            'coins',
+            'equippedFrame',
+            'ownedFrames',
+            'equippedBubble',
+            'ownedBubbles',
+            'equippedTheme',
+            'ownedThemes',
+            'frontDPUpdatedAt',
+            'backDPUpdatedAt',
+            'updatedAt',
+            'updatedAtMs',
+            'visibility',
+            'createdAt',
+            'dp',
+            'frontDp',
+            'backDp',
+            'avatarUrl',
+            'coverUrl',
+            'photo',
+            'banner',
+            'birthday',
+            'loginStreak',
+            'lastLoginDate',
+            'customId',
+            'status',
+            'xp',
+            'activeRoomId',
+            'speakingIntensity',
+            'privacy',
+            'followers',
+            'following',
+            'followersCount',
+            'followingCount',
+            'visitorsCount',
+            'visitors',
+            'frameDisabled',
+            'storeFrameDisabled',
+            'frameEnabled',
+            'activeFrame',
+            'frameExpiresAt',
+            'equippedFrameExpiresAt',
+            'ownedGifts',
+            'email',
+            'googleEmail',
+            'boundEmail',
+            'boundPhone',
+            'phone',
+            'isGoogleUser',
+            'isHost'
+          ])
+          && (!('id' in d) || d.id == userId)
+          && (!('uid' in d) || d.uid == userId)
+          && (!('role' in d) || d.role in ['user', 'admin', 'co-host'])
+          && (isAdmin() || !('role' in changedKeys) || !('role' in oldDoc) || d.role == oldDoc.role || d.role == 'user')
+        )
+        ||
+        // Full Schema-Validated UserProfile Update (Admin / Tier 1a Owner Update / Tier 1b Legacy Doc Heal)
+        // Note: hasFullUserProfileShape(d) guarantees isValidUserProfileCore(d) already passed in isValidUserUpdatePayload(d)
+        (
+          hasFullUserProfileShape(d)
+          && d.id == userId
+          && d.uid == userId
+          && (!('id' in oldDoc) || !(oldDoc.id is string) || oldDoc.id != userId || d.id == oldDoc.id)
+          && (!('uid' in oldDoc) || !(oldDoc.uid is string) || oldDoc.uid != userId || d.uid == oldDoc.uid)
+          && (
+            !('createdAt' in d)
+            || !('createdAt' in oldDoc)
+            || d.createdAt == oldDoc.createdAt
+            || d.createdAt == request.time
+            || d.createdAt is timestamp
+            || d.createdAt is string
+            || (d.createdAt is number && d.createdAt >= 0)
+          )
+          && (
+            // Bootstrapped Admin escape hatch
+            isAdmin()
+            ||
+            // Tier 1a / Tier 1b Owner Full Sync (role strictly immutable when valid, or initialized to 'user' when healing legacy doc)
+            (
+              userId == request.auth.uid
+              && (
+                (
+                  'role' in oldDoc
+                  && oldDoc.role in ['user', 'admin', 'co-host']
+                  && d.role == oldDoc.role
+                )
+                ||
+                (
+                  (!('role' in oldDoc) || !(oldDoc.role in ['user', 'admin', 'co-host']))
+                  && d.role == 'user'
+                )
+                ||
+                d.role == 'user'
+              )
+              && isAllowedUserFullSyncAffectedKeys(changedKeys)
+            )
+          )
+        )
+      );
+    }
+
+    function hasOnlyPublicUserKeys(u) {
+      return u.keys().hasOnly([
+        'id',
+        'uid',
+        'numericId',
+        'name',
+        'avatar',
+        'frontDP',
+        'level',
+        'role',
+        'coins',
+        'equippedFrame',
+        'equippedBubble'
+      ]);
+    }
+
+    // Strict Non-PII Public User Schema Blueprint (total function safe against non-map inputs)
+    function isValidPublicUser(rawUser) {
+      let u = rawUser;
+      return u is map
+        && u.keys().hasAll(['id', 'uid', 'numericId', 'name', 'avatar', 'level', 'role', 'coins'])
+        && hasOnlyPublicUserKeys(u)
+        && isValidId(u.id)
+        && isValidId(u.uid)
+        && u.numericId is string && u.numericId.size() >= 1 && u.numericId.size() <= 20 && u.numericId.matches('^[0-9]+$')
+        && u.name is string && u.name.size() >= 1 && u.name.size() <= 500
+        && u.avatar is string && u.avatar.size() <= 250000
+        && (!('frontDP' in u) || u.frontDP == null || (u.frontDP is string && u.frontDP.size() <= 250000))
+        && u.level is number && u.level >= 0 && u.level <= 9999
+        && u.role is string && u.role.size() <= 16 && u.role in ['user', 'admin', 'co-host']
+        && u.coins is number && u.coins >= 0 && u.coins <= 100000000
+        && (!('equippedFrame' in u) || u.equippedFrame == null || d_isValidOptStr64(u.equippedFrame))
+        && (!('equippedBubble' in u) || u.equippedBubble == null || d_isValidOptStr64(u.equippedBubble));
+    }
+
+    // Ultra-lean Anti-PII Public User Map Guard for 2-User Chat Threads (prevents exceeding 1,000-expression cap)
+    function isLeanChatUser(rawUser, expectedUid) {
+      let u = rawUser;
+      return u is map
+        && u.keys().size() >= 8
+        && u.keys().size() <= 11
+        && !('email' in u)
+        && !('phone' in u)
+        && hasOnlyPublicUserKeys(u)
+        && u.id == expectedUid
+        && u.uid == expectedUid
+        && u.name is string && u.name.size() >= 1 && u.name.size() <= 500
+        && u.avatar is string && u.avatar.size() <= 250000;
+    }
+
+    // Full Schema Blueprint for Primary Seat (Index 0) - Pillar 5 Total Array Guarding + Anti-PII
+    function isValidPrimarySeat(rawSeat) {
+      let s = rawSeat;
+      return s is map
+        && s.keys().size() >= 3
+        && s.keys().size() <= 9
+        && s.keys().hasOnly(['id', 'status', 'userId', 'numericId', 'user', 'isSpeaking', 'isMuted', 'isLocked', 'updatedAtMs'])
+        && s.id == 1
+        && s.status is string && s.status.size() <= 16 && s.status in ['empty', 'occupied', 'locked']
+        && (!('isSpeaking' in s) || s.isSpeaking is bool)
+        && (!('isMuted' in s) || s.isMuted is bool)
+        && (!('isLocked' in s) || s.isLocked is bool)
+        && (
+          (s.status != 'occupied' && (!('user' in s) || s.user == null) && (!('userId' in s) || s.userId == null))
+          || (
+            s.status == 'occupied'
+            && (!('userId' in s) || s.userId == null || isValidId(s.userId))
+            && s.user is map
+            && s.user.keys().size() <= 11
+            && !('email' in s.user)
+            && !('phone' in s.user)
+            && (!('userId' in s) || s.userId == null || s.user.id == s.userId)
+            && s.user.name is string && s.user.name.size() >= 1 && s.user.name.size() <= 500
+            && s.user.avatar is string && s.user.avatar.size() <= 250000
+          )
+        );
+    }
+
+    // Ultra-lean Anti-PII Map Guard for Seats 2..8 (prevents exceeding 1,000-expression cap)
+    function isSafeSeat(rawSeat, expectedId) {
+      let s = rawSeat;
+      return s is map
+        && s.id == expectedId
+        && (s.user == null || (s.user is map && !('email' in s.user)));
+    }
+
+    // Bounded 8-Seat Stage Validation Blueprint
+    function isValidEightSeats(rawSeats) {
+      let seats = rawSeats;
+      return seats is list
+        && seats.size() == 8
+        && isValidPrimarySeat(seats[0])
+        && isSafeSeat(seats[1], 2)
+        && isSafeSeat(seats[2], 3)
+        && isSafeSeat(seats[3], 4)
+        && isSafeSeat(seats[4], 5)
+        && isSafeSeat(seats[5], 6)
+        && isSafeSeat(seats[6], 7)
+        && isSafeSeat(seats[7], 8);
+    }
+
+    // Short-circuiting Anti-Hijack Seat Transition Guard (members may only update/vacate their already-approved seat)
+    function canMemberSeatStep(rawOld, rawNew) {
+      let o = rawOld;
+      let n = rawNew;
+      let uid = request.auth.uid;
+      let oldLocked = ('isLocked' in o && o.isLocked is bool) ? o.isLocked : false;
+      let oldStatus = ('status' in o && o.status is string) ? o.status : 'empty';
+      let oldUserId = ('userId' in o && o.userId is string) ? o.userId : null;
+      return o == n
+        || (oldStatus == 'occupied' && oldUserId == uid && n.isLocked == oldLocked && (n.status == 'empty' || n.userId == uid));
+    }
+
+    function isValidAllMemberSeatTransitions(rawOldSeats, rawNewSeats) {
+      let os = rawOldSeats;
+      let ns = rawNewSeats;
+      return os is list
+        && os.size() == 8
+        && (
+          os[0] == ns[0]
+          || (
+            'status' in os[0]
+            && os[0].status == 'occupied'
+            && 'userId' in os[0]
+            && os[0].userId == request.auth.uid
+            && ns[0].status == 'empty'
+            && ns[0].isLocked == false
+          )
+        )
+        && canMemberSeatStep(os[1], ns[1])
+        && canMemberSeatStep(os[2], ns[2])
+        && canMemberSeatStep(os[3], ns[3])
+        && canMemberSeatStep(os[4], ns[4])
+        && canMemberSeatStep(os[5], ns[5])
+        && canMemberSeatStep(os[6], ns[6])
+        && canMemberSeatStep(os[7], ns[7]);
+    }
+
+    // Resolve primary Room Admin UID fallback using adminId || hostId || createdBy || hostUid
+    function getRoomAdminUid(rawRoom) {
+      let r = rawRoom;
+      return (r is map && 'adminId' in r && r.adminId is string && r.adminId.size() > 0)
+        ? r.adminId
+        : (
+          (r is map && 'hostId' in r && r.hostId is string && r.hostId.size() > 0)
+            ? r.hostId
+            : (
+              (r is map && 'createdBy' in r && r.createdBy is string && r.createdBy.size() > 0)
+                ? r.createdBy
+                : ((r is map && 'hostUid' in r && r.hostUid is string) ? r.hostUid : '')
+            )
+        );
+    }
+
+    // Multi-field Room Owner check (matches ANY valid owner field: hostUid, adminId, hostId, createdBy, ownerId)
+    function isRoomOwnerUid(rawRoom, uid) {
+      let r = rawRoom;
+      return r is map && uid is string && uid.size() > 0 && (
+        ('hostUid' in r && r.hostUid == uid)
+        || ('adminId' in r && r.adminId == uid)
+        || ('hostId' in r && r.hostId == uid)
+        || ('createdBy' in r && r.createdBy == uid)
+        || ('ownerId' in r && r.ownerId == uid)
+      );
+    }
+
+    function isRoomCoHost(roomId, uid) {
+      return uid is string && uid.size() > 0 && exists(/databases/$(database)/documents/rooms/$(roomId)/coHosts/$(uid));
+    }
+
+    function isRoomBlockedUser(roomId, uid) {
+      return uid is string && uid.size() > 0 && exists(/databases/$(database)/documents/rooms/$(roomId)/blockedUsers/$(uid));
+    }
+
+    function isRoomArraySeatOwner(r, idx) {
+      return r.seats[idx] is map
+        && 'status' in r.seats[idx]
+        && r.seats[idx].status == 'occupied'
+        && 'userId' in r.seats[idx]
+        && (
+          isRoomOwnerUid(r, r.seats[idx].userId)
+          || isRoomConfiguredAdmin(r, r.seats[idx].userId)
+        );
+    }
+
+    // Check whether Room Admin is currently present in the room (adminPresent flag + seats[0..7] owner fallback + default room Seat 1 host)
+    function isRoomAdminPresent(rawRoom) {
+      let r = rawRoom;
+      return r is map && (
+        ('adminPresent' in r && r.adminPresent == true)
+        || (
+          'seats' in r
+          && r.seats is list
+          && r.seats.size() == 8
+          && (
+            isRoomArraySeatOwner(r, 0)
+            || isRoomArraySeatOwner(r, 1)
+            || isRoomArraySeatOwner(r, 2)
+            || isRoomArraySeatOwner(r, 3)
+            || isRoomArraySeatOwner(r, 4)
+            || isRoomArraySeatOwner(r, 5)
+            || isRoomArraySeatOwner(r, 6)
+            || isRoomArraySeatOwner(r, 7)
+            || (
+              'id' in r
+              && r.id in ['room-101', 'room-102']
+              && r.seats[0] is map
+              && 'status' in r.seats[0]
+              && r.seats[0].status == 'occupied'
+              && 'userId' in r.seats[0]
+              && isValidId(r.seats[0].userId)
+              && !(r.seats[0].userId in ['user-1', 'user-2', 'user-3', 'user-4', 'user-5', 'user-admin-1', 'host-2', 'guest-logged-out', 'nugget-official-host-101', 'host-dj-sonic', 'room-host'])
+            )
+          )
+        )
+      );
+    }
+
+    // Single-read Seat 1 occupancy check (receives pre-fetched room & seat-1 data so get() is called at most once)
+    function isSeat1LiveAdmin(roomId, rawRoom, rawSeat1) {
+      let s1 = rawSeat1;
+      return s1 is map
+        && 'status' in s1
+        && s1.status == 'occupied'
+        && 'userId' in s1
+        && isValidId(s1.userId)
+        && !(s1.userId in ['user-1', 'user-2', 'user-3', 'user-4', 'user-5', 'user-admin-1', 'host-2', 'guest-logged-out', 'nugget-official-host-101', 'host-dj-sonic', 'room-host'])
+        && (
+          isRoomOwnerUid(rawRoom, s1.userId)
+          || isRoomConfiguredAdmin(rawRoom, s1.userId)
+          || roomId in ['room-101', 'room-102']
+        )
+        && (
+          !('updatedAt' in s1)
+          || !(s1.updatedAt is timestamp)
+          || request.time <= s1.updatedAt + duration.value(86400, 's')
+        );
+    }
+
+    function isRoomConfiguredAdmin(rawRoom, uid) {
+      let r = rawRoom;
+      return r is map && uid is string && uid.size() > 0 && (
+        ('admins' in r && r.admins is list && uid in r.admins)
+        || ('adminIds' in r && r.adminIds is list && uid in r.adminIds)
+      );
+    }
+
+    function isRoomArraySeatMember(r, idx, uid) {
+      return r.seats[idx] is map
+        && 'status' in r.seats[idx]
+        && r.seats[idx].status == 'occupied'
+        && 'userId' in r.seats[idx]
+        && r.seats[idx].userId == uid;
+    }
+
+    function isUserSeatedInRoomDoc(rawRoom, uid) {
+      let r = rawRoom;
+      return r is map
+        && uid is string
+        && uid.size() > 0
+        && (
+          ('seatedUsers' in r && r.seatedUsers is list && uid in r.seatedUsers)
+          || (
+            'seats' in r
+            && r.seats is list
+            && r.seats.size() == 8
+            && (
+              isRoomArraySeatMember(r, 0, uid)
+              || isRoomArraySeatMember(r, 1, uid)
+              || isRoomArraySeatMember(r, 2, uid)
+              || isRoomArraySeatMember(r, 3, uid)
+              || isRoomArraySeatMember(r, 4, uid)
+              || isRoomArraySeatMember(r, 5, uid)
+              || isRoomArraySeatMember(r, 6, uid)
+              || isRoomArraySeatMember(r, 7, uid)
+            )
+          )
+        );
+    }
+
+    function hasAdminRoleInUserDoc(rawUserDoc) {
+      let u = rawUserDoc;
+      return u is map && 'role' in u && u.role == 'admin';
+    }
+
+    function isUserRoleAdmin() {
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      return isSignedIn()
+        && exists(userPath)
+        && hasAdminRoleInUserDoc(get(userPath).data);
+    }
+
+    function isSeat1DataUnlocked(roomId, rawRoom, rawSeat1, isSeatOnly) {
+      let s1 = rawSeat1;
+      return s1 is map
+        && 'status' in s1
+        && s1.status == 'occupied'
+        && 'userId' in s1
+        && isValidId(s1.userId)
+        && (
+          s1.userId == request.auth.uid
+          || (!isSeatOnly && isSeat1LiveAdmin(roomId, rawRoom, s1))
+        );
+    }
+
+    function isSeat1UnlockedForCaller(roomId, rawRoom, isSeatOnly) {
+      let seat1Path = /databases/$(database)/documents/rooms/$(roomId)/seats/seat-1;
+      return exists(seat1Path)
+        && isSeat1DataUnlocked(roomId, rawRoom, get(seat1Path).data, isSeatOnly);
+    }
+
+    // Evaluates unlock/chat permission against pre-fetched room document (checks zero-read room fields before any extra DB reads)
+    function isRoomUnlockedOrAdminWithDoc(roomId, rawRoom) {
+      let uid = request.auth.uid;
+      let isOwnerOrConfigAdmin = isRoomOwnerUid(rawRoom, uid)
+        || isRoomConfiguredAdmin(rawRoom, uid);
+      let isOwnerOnly = rawRoom is map && 'chatMode' in rawRoom && rawRoom.chatMode == 'owner-only';
+      let isSeatOnly = rawRoom is map && (
+        ('chatMode' in rawRoom && rawRoom.chatMode == 'seat-only')
+        || ('isLocked' in rawRoom && rawRoom.isLocked == true)
+      );
+      let isEveryoneMode = rawRoom is map
+        && 'chatMode' in rawRoom
+        && rawRoom.chatMode == 'everyone'
+        && !isSeatOnly;
+      let isZeroReadAllowed = isOwnerOrConfigAdmin
+        || (
+          !isOwnerOnly
+          && (
+            isUserSeatedInRoomDoc(rawRoom, uid)
+            || isEveryoneMode
+            || (!isSeatOnly && isRoomAdminPresent(rawRoom))
+          )
+        );
+      return isZeroReadAllowed
+        || isAdmin()
+        || isRoomCoHost(roomId, uid)
+        || isUserRoleAdmin()
+        || (!isOwnerOnly && isSeat1UnlockedForCaller(roomId, rawRoom, isSeatOnly));
+    }
+
+    // Master Gate helper verifying parent room existence & current admin presence (well within 10 DB calls worst-case)
+    function isParentRoomAdminPresent(roomId) {
+      let roomPath = /databases/$(database)/documents/rooms/$(roomId);
+      return exists(roomPath) && isRoomUnlockedOrAdminWithDoc(roomId, get(roomPath).data);
+    }
+
+    // Check whether a room document represents a Private Couple Room (no Treasure Box, PK Battle, or Gifting)
+    function isPrivateRoomDoc(rawRoom) {
+      let r = rawRoom;
+      return r is map && (
+        ('isPrivate' in r && r.isPrivate == true)
+        || ('roomType' in r && r.roomType == 'private')
+        || ('visibility' in r && r.visibility == 'private')
+        || ('category' in r && r.category == 'Private Couple')
+      );
+    }
+
+    // Room Schema Blueprint (stays well under 1,000 expressions across all create/update paths)
+    function isValidRoom(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'name',
+          'category',
+          'adminName',
+          'adminPhoto',
+          'hostId',
+          'hostUid',
+          'visibility',
+          'activeUsersCount',
+          'treasureProgress',
+          'seats',
+          'createdAt',
+          'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'name',
+          'roomType',
+          'isPrivate',
+          'category',
+          'adminName',
+          'adminPhoto',
+          'adminId',
+          'ownerId',
+          'admins',
+          'adminIds',
+          'seatedUsers',
+          'isLocked',
+          'chatMode',
+          'hostId',
+          'hostUid',
+          'createdBy',
+          'adminPresent',
+          'openToBattle',
+          'visibility',
+          'activeUsersCount',
+          'treasureProgress',
+          'seats',
+          'backgroundUrl',
+          'roomTheme',
+          'currentSong',
+          'lastGiftAnimationFor',
+          'lastGiftEventId',
+          'lastGiftSenderName',
+          'lastGiftReceiverName',
+          'lastGiftIcon',
+          'lastGiftName',
+          'lastGiftCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(d.id)
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 500
+        && (!('roomType' in d) || d.roomType == null || (d.roomType is string && d.roomType.size() >= 1 && d.roomType.size() <= 16 && d.roomType in ['treasure', 'private']))
+        && (!('isPrivate' in d) || d.isPrivate == null || d.isPrivate is bool)
+        && d.category is string && d.category.size() >= 1 && d.category.size() <= 80
+        && d.adminName is string && d.adminName.size() >= 1 && d.adminName.size() <= 500
+        && d.adminPhoto is string && d.adminPhoto.size() <= 250000
+        && isValidId(d.hostId)
+        && isValidId(d.hostUid)
+        && (!('adminId' in d) || d.adminId == null || isValidId(d.adminId))
+        && (!('ownerId' in d) || d.ownerId == null || isValidId(d.ownerId))
+        && (!('admins' in d) || d.admins == null || isValidIdList60(d.admins))
+        && (!('adminIds' in d) || d.adminIds == null || isValidIdList60(d.adminIds))
+        && (!('seatedUsers' in d) || d.seatedUsers == null || isValidIdList60(d.seatedUsers))
+        && (!('isLocked' in d) || d.isLocked == null || d.isLocked is bool)
+        && (!('chatMode' in d) || d.chatMode == null || (d.chatMode is string && d.chatMode.size() <= 24 && d.chatMode in ['everyone', 'seat-only', 'owner-only']))
+        && (!('createdBy' in d) || d.createdBy == null || isValidId(d.createdBy))
+        && (!('adminPresent' in d) || d.adminPresent == null || d.adminPresent is bool)
+        && (!('openToBattle' in d) || d.openToBattle == null || d.openToBattle is bool)
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility in ['public', 'private']
+        && d.activeUsersCount is number && d.activeUsersCount >= 0 && d.activeUsersCount <= 10000
+        && d.treasureProgress is number && d.treasureProgress >= 0 && d.treasureProgress <= 100000
+        && isValidEightSeats(d.seats)
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp
+        && (!('backgroundUrl' in d) || d.backgroundUrl == null || (d.backgroundUrl is string && d.backgroundUrl.size() <= 280000))
+        && (!('roomTheme' in d) || d.roomTheme == null || (d.roomTheme is string && d.roomTheme.size() <= 128))
+        && (!('currentSong' in d) || d.currentSong == null || (d.currentSong is string && d.currentSong.size() <= 512))
+        && (!('lastGiftAnimationFor' in d) || d.lastGiftAnimationFor == null || (d.lastGiftAnimationFor is string && d.lastGiftAnimationFor.size() <= 128))
+        && (!('lastGiftEventId' in d) || d.lastGiftEventId == null || (d.lastGiftEventId is string && d.lastGiftEventId.size() <= 128))
+        && (!('lastGiftSenderName' in d) || d.lastGiftSenderName == null || (d.lastGiftSenderName is string && d.lastGiftSenderName.size() <= 500))
+        && (!('lastGiftReceiverName' in d) || d.lastGiftReceiverName == null || (d.lastGiftReceiverName is string && d.lastGiftReceiverName.size() <= 500))
+        && (!('lastGiftIcon' in d) || d.lastGiftIcon == null || (d.lastGiftIcon is string && d.lastGiftIcon.size() <= 64))
+        && (!('lastGiftName' in d) || d.lastGiftName == null || (d.lastGiftName is string && d.lastGiftName.size() <= 120))
+        && (!('lastGiftCount' in d) || d.lastGiftCount == null || (d.lastGiftCount is number && d.lastGiftCount >= 1 && d.lastGiftCount <= 999));
+    }
+
+    // Strict Gift & Treasure Box Partial Update Blueprint (prevents value poisoning & ghost fields on legacy room docs)
+    function isValidRoomGiftPatch(rawData) {
+      let d = rawData;
+      return d is map
+        && 'treasureProgress' in d
+        && d.treasureProgress is number && d.treasureProgress >= 0 && d.treasureProgress <= 100000
+        && 'updatedAt' in d
+        && d.updatedAt is timestamp
+        && (!('lastGiftAnimationFor' in d) || d.lastGiftAnimationFor == null || (d.lastGiftAnimationFor is string && d.lastGiftAnimationFor.size() <= 128))
+        && (!('lastGiftEventId' in d) || d.lastGiftEventId == null || (d.lastGiftEventId is string && d.lastGiftEventId.size() <= 128))
+        && (!('lastGiftSenderName' in d) || d.lastGiftSenderName == null || (d.lastGiftSenderName is string && d.lastGiftSenderName.size() <= 500))
+        && (!('lastGiftReceiverName' in d) || d.lastGiftReceiverName == null || (d.lastGiftReceiverName is string && d.lastGiftReceiverName.size() <= 500))
+        && (!('lastGiftIcon' in d) || d.lastGiftIcon == null || (d.lastGiftIcon is string && d.lastGiftIcon.size() <= 64))
+        && (!('lastGiftName' in d) || d.lastGiftName == null || (d.lastGiftName is string && d.lastGiftName.size() <= 120))
+        && (!('lastGiftCount' in d) || d.lastGiftCount == null || (d.lastGiftCount is number && d.lastGiftCount >= 1 && d.lastGiftCount <= 999));
+    }
+
+    // Per-Slot Room Seat Subcollection Blueprint (/rooms/{roomId}/seats/{seatId})
+    function isValidRoomSeatDoc(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'seatNumber',
+          'roomId',
+          'visibility',
+          'status',
+          'userId',
+          'numericId',
+          'user',
+          'isSpeaking',
+          'isMuted',
+          'isLocked',
+          'updatedAtMs',
+          'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'seatNumber',
+          'roomId',
+          'visibility',
+          'status',
+          'userId',
+          'numericId',
+          'user',
+          'isSpeaking',
+          'isMuted',
+          'isLocked',
+          'updatedAtMs',
+          'updatedAt'
+        ])
+        && d.id is string && d.id.size() >= 6 && d.id.size() <= 8
+        && d.id in ['seat-1', 'seat-2', 'seat-3', 'seat-4', 'seat-5', 'seat-6', 'seat-7', 'seat-8']
+        && d.seatNumber is int && d.seatNumber >= 1 && d.seatNumber <= 8
+        && d.id == ('seat-' + string(d.seatNumber))
+        && isValidId(d.roomId)
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'
+        && d.status is string && d.status.size() <= 16 && d.status in ['empty', 'occupied', 'locked']
+        && d.isSpeaking is bool
+        && d.isMuted is bool
+        && d.isLocked is bool
+        && d.updatedAtMs is number && d.updatedAtMs > 0
+        && d.updatedAt is timestamp
+        && (
+          (d.status != 'occupied' && d.userId == null && d.numericId == null && d.user == null)
+          || (
+            d.status == 'occupied'
+            && isValidId(d.userId)
+            && d.numericId is string && d.numericId.size() >= 1 && d.numericId.size() <= 20 && d.numericId.matches('^[0-9]+$')
+            && isValidPublicUser(d.user)
+            && d.user.id == d.userId
+            && d.user.uid == d.userId
+          )
+        );
+    }
+
+    // Per-User Room Seat Request Blueprint (/rooms/{roomId}/seatRequests/{requesterUid})
+    function isValidRoomSeatRequest(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'roomId',
+          'visibility',
+          'requesterUid',
+          'seatNumber',
+          'micReady',
+          'user',
+          'createdAtMs',
+          'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'roomId',
+          'visibility',
+          'requesterUid',
+          'seatNumber',
+          'micReady',
+          'user',
+          'createdAtMs',
+          'updatedAt'
+        ])
+        && isValidId(d.id)
+        && isValidId(d.roomId)
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'
+        && isValidId(d.requesterUid)
+        && d.id == d.requesterUid
+        && d.seatNumber is int && d.seatNumber >= 2 && d.seatNumber <= 8
+        && d.micReady is bool
+        && isValidPublicUser(d.user)
+        && d.user.id == d.requesterUid
+        && d.user.uid == d.requesterUid
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.updatedAt is timestamp;
+    }
+
+    // Room Presence Schema Blueprint (/rooms/{roomId}/presence/{memberUid})
+    function isValidPresence(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll(['id', 'uid', 'roomId', 'visibility', 'numericId', 'name', 'avatar', 'level', 'role', 'coins', 'updatedAt'])
+        && d.keys().hasOnly(['id', 'uid', 'roomId', 'visibility', 'numericId', 'name', 'avatar', 'level', 'role', 'coins', 'equippedFrame', 'equippedBubble', 'updatedAtMs', 'updatedAt'])
+        && isValidId(d.id)
+        && isValidId(d.uid)
+        && isValidId(d.roomId)
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'
+        && d.numericId is string && d.numericId.size() >= 1 && d.numericId.size() <= 20 && d.numericId.matches('^[0-9]+$')
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 500
+        && d.avatar is string && d.avatar.size() <= 250000
+        && d.level is number && d.level >= 1 && d.level <= 999
+        && d.role is string && d.role.size() <= 16 && d.role in ['user', 'admin', 'co-host']
+        && d.coins is number && d.coins >= 0 && d.coins <= 100000000
+        && (!('equippedFrame' in d) || d.equippedFrame == null || (d.equippedFrame is string && d.equippedFrame.size() <= 128))
+        && (!('equippedBubble' in d) || d.equippedBubble == null || (d.equippedBubble is string && d.equippedBubble.size() <= 128))
+        && (!('updatedAtMs' in d) || d.updatedAtMs == null || (d.updatedAtMs is number && d.updatedAtMs > 0))
+        && d.updatedAt is timestamp;
+    }
+
+    // Optional Gift Metadata Blueprint on RoomMessage
+    function isValidGiftData(rawGift) {
+      let gift = rawGift;
+      return gift is map
+        && gift.keys().hasAll(['giftName', 'giftIcon', 'count', 'receiverName'])
+        && gift.keys().hasOnly([
+          'giftId',
+          'giftName',
+          'giftIcon',
+          'giftImage',
+          'count',
+          'receiverName',
+          'receiverId',
+          'recipientSeatId',
+          'cost',
+          'animationType',
+          'previewEmoji'
+        ])
+        && gift.giftName is string && gift.giftName.size() >= 1 && gift.giftName.size() <= 120
+        && gift.giftIcon is string && gift.giftIcon.size() >= 1 && gift.giftIcon.size() <= 64
+        && (!('giftImage' in gift) || gift.giftImage == null || (gift.giftImage is string && gift.giftImage.size() <= 4000))
+        && gift.count is number && gift.count >= 1 && gift.count <= 999
+        && gift.receiverName is string && gift.receiverName.size() >= 1 && gift.receiverName.size() <= 500
+        && (!('giftId' in gift) || gift.giftId == null || (gift.giftId is string && gift.giftId.size() <= 64))
+        && (!('receiverId' in gift) || gift.receiverId == null || isValidId(gift.receiverId))
+        && (!('recipientSeatId' in gift) || gift.recipientSeatId == null || (gift.recipientSeatId is number && gift.recipientSeatId >= 1 && gift.recipientSeatId <= 8))
+        && (!('cost' in gift) || gift.cost == null || (gift.cost is number && gift.cost >= 0 && gift.cost <= 1000000))
+        && (!('animationType' in gift) || gift.animationType == null || (gift.animationType is string && gift.animationType.size() <= 32))
+        && (!('previewEmoji' in gift) || gift.previewEmoji == null || (gift.previewEmoji is string && gift.previewEmoji.size() <= 64));
+    }
+
+    // Room Message Schema Blueprint
+    function isValidRoomMessage(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll(['id', 'roomId', 'visibility', 'senderUid', 'user', 'message', 'time', 'createdAtMs', 'createdAt'])
+        && d.keys().hasOnly(['id', 'roomId', 'visibility', 'senderUid', 'user', 'message', 'time', 'createdAtMs', 'createdAt', 'giftData', 'type', 'stickerUrl', 'text'])
+        && isValidId(d.id)
+        && isValidId(d.roomId)
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'
+        && isValidId(d.senderUid)
+        && isValidPublicUser(d.user)
+        && d.message is string && d.message.size() >= 1 && d.message.size() <= 2000
+        && d.time is string && d.time.size() >= 1 && d.time.size() <= 64
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.createdAt is timestamp
+        && (!('type' in d) || d.type == null || (d.type is string && d.type.size() <= 32))
+        && (!('stickerUrl' in d) || d.stickerUrl == null || (d.stickerUrl is string && d.stickerUrl.size() <= 4000))
+        && (!('text' in d) || d.text == null || (d.text is string && d.text.size() <= 2000))
+        && (!('giftData' in d) || d.giftData == null || isValidGiftData(d.giftData));
+    }
+
+    // Evaluates gift anti-self-gifting on non-private rooms using pre-fetched room document;
+    // chat lock & role permissions are enforced in-app via canSendMessage / canChatroomUserSendMessage.
+    function isAllowedRoomMessageWithRoomDoc(rawRoom, msgData) {
+      return !('giftData' in msgData)
+        || msgData.giftData == null
+        || (
+          !isPrivateRoomDoc(rawRoom)
+          && 'receiverId' in msgData.giftData
+          && isValidId(msgData.giftData.receiverId)
+          && msgData.giftData.receiverId != request.auth.uid
+        );
+    }
+
+    // Room Gift Record Schema Blueprint (/rooms/{roomId}/gifts/{giftId})
+    function isValidRoomGift(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'roomId',
+          'visibility',
+          'giftId',
+          'giftName',
+          'senderId',
+          'senderName',
+          'receiverId',
+          'receiverName',
+          'price',
+          'createdAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'roomId',
+          'visibility',
+          'giftId',
+          'giftName',
+          'giftIcon',
+          'senderId',
+          'senderName',
+          'receiverId',
+          'receiverName',
+          'price',
+          'count',
+          'createdAt'
+        ])
+        && isValidId(d.id)
+        && isValidId(d.roomId)
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'
+        && d.giftId is string && d.giftId.size() >= 1 && d.giftId.size() <= 64
+        && d.giftName is string && d.giftName.size() >= 1 && d.giftName.size() <= 120
+        && (!('giftIcon' in d) || d.giftIcon == null || (d.giftIcon is string && d.giftIcon.size() >= 1 && d.giftIcon.size() <= 64))
+        && isValidId(d.senderId)
+        && d.senderName is string && d.senderName.size() >= 1 && d.senderName.size() <= 500
+        && isValidId(d.receiverId)
+        && d.receiverName is string && d.receiverName.size() >= 1 && d.receiverName.size() <= 500
+        && d.price is number && d.price >= 0 && d.price <= 10000000
+        && (!('count' in d) || d.count == null || (d.count is number && d.count >= 1 && d.count <= 999))
+        && d.createdAt is timestamp;
+    }
+
+    // Room Co-Host Schema Blueprint (/rooms/{roomId}/coHosts/{coHostUid})
+    function isValidRoomCoHost(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll(['id', 'roomId', 'visibility', 'uid', 'addedByUid', 'user', 'createdAtMs', 'updatedAt'])
+        && d.keys().hasOnly(['id', 'roomId', 'visibility', 'uid', 'addedByUid', 'user', 'createdAtMs', 'updatedAt'])
+        && isValidId(d.id)
+        && isValidId(d.roomId)
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'
+        && isValidId(d.uid)
+        && d.id == d.uid
+        && isValidId(d.addedByUid)
+        && isValidPublicUser(d.user)
+        && d.user.id == d.uid
+        && d.user.uid == d.uid
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.updatedAt is timestamp;
+    }
+
+    // Room User Report Schema Blueprint (/rooms/{roomId}/reports/{reportId})
+    function isValidRoomUserReport(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll(['id', 'roomId', 'visibility', 'targetUid', 'reporterUid', 'reporterName', 'reason', 'targetUser', 'createdAtMs', 'updatedAt'])
+        && d.keys().hasOnly(['id', 'roomId', 'visibility', 'targetUid', 'reporterUid', 'reporterName', 'reason', 'targetUser', 'createdAtMs', 'updatedAt'])
+        && isValidId(d.id)
+        && isValidId(d.roomId)
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'
+        && isValidId(d.targetUid)
+        && isValidId(d.reporterUid)
+        && d.reporterUid != d.targetUid
+        && d.reporterName is string && d.reporterName.size() >= 1 && d.reporterName.size() <= 500
+        && d.reason is string && d.reason.size() >= 1 && d.reason.size() <= 300
+        && isValidPublicUser(d.targetUser)
+        && d.targetUser.id == d.targetUid
+        && d.targetUser.uid == d.targetUid
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.updatedAt is timestamp;
+    }
+
+    // Room Blocked User Schema Blueprint (/rooms/{roomId}/blockedUsers/{blockedUid})
+    function isValidRoomBlockedUser(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll(['id', 'roomId', 'visibility', 'uid', 'blockedByUid', 'blockedByName', 'reason', 'user', 'createdAtMs', 'updatedAt'])
+        && d.keys().hasOnly(['id', 'roomId', 'visibility', 'uid', 'blockedByUid', 'blockedByName', 'reason', 'user', 'createdAtMs', 'updatedAt'])
+        && isValidId(d.id)
+        && isValidId(d.roomId)
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'
+        && isValidId(d.uid)
+        && d.id == d.uid
+        && isValidId(d.blockedByUid)
+        && d.blockedByName is string && d.blockedByName.size() >= 1 && d.blockedByName.size() <= 500
+        && d.reason is string && d.reason.size() >= 1 && d.reason.size() <= 300
+        && isValidPublicUser(d.user)
+        && d.user.id == d.uid
+        && d.user.uid == d.uid
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.updatedAt is timestamp;
+    }
+
+    // WebRTC Targeted SDP Signaling Blueprint (/rooms/{roomId}/signals/{signalId})
+    function isValidRtcSignal(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll(['id', 'roomId', 'fromUid', 'toUid', 'type', 'sessionId', 'createdAtMs', 'updatedAt'])
+        && d.keys().hasOnly(['id', 'roomId', 'fromUid', 'toUid', 'type', 'sdp', 'sessionId', 'createdAtMs', 'updatedAt'])
+        && isValidId(d.id)
+        && isValidId(d.roomId)
+        && isValidId(d.fromUid)
+        && isValidId(d.toUid)
+        && d.fromUid != d.toUid
+        && d.type is string && d.type.size() >= 1 && d.type.size() <= 16 && d.type in ['offer', 'answer', 'hello']
+        && (!('sdp' in d) || d.sdp == null || (d.sdp is string && d.sdp.size() <= 24000))
+        && d.sessionId is string && d.sessionId.size() >= 1 && d.sessionId.size() <= 64
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.updatedAt is timestamp;
+    }
+
+    // Shared Room Live Music Playback Blueprint (/rooms/{roomId}/audioState/{stateId})
+    function isValidRoomAudioState(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'roomId',
+          'visibility',
+          'djUid',
+          'djName',
+          'trackId',
+          'title',
+          'artist',
+          'isPlaying',
+          'isLoop',
+          'volume',
+          'positionSec',
+          'startedAtMs',
+          'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'roomId',
+          'visibility',
+          'djUid',
+          'djName',
+          'trackId',
+          'title',
+          'artist',
+          'isPlaying',
+          'isLoop',
+          'volume',
+          'positionSec',
+          'startedAtMs',
+          'updatedAt'
+        ])
+        && isValidId(d.id)
+        && d.id == 'music'
+        && isValidId(d.roomId)
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'
+        && isValidId(d.djUid)
+        && d.djName is string && d.djName.size() >= 1 && d.djName.size() <= 500
+        && d.trackId is string && d.trackId.size() >= 1 && d.trackId.size() <= 180
+        && d.title is string && d.title.size() >= 1 && d.title.size() <= 200
+        && d.artist is string && d.artist.size() >= 1 && d.artist.size() <= 160
+        && d.isPlaying is bool
+        && d.isLoop is bool
+        && d.volume is number && d.volume >= 0 && d.volume <= 1
+        && d.positionSec is number && d.positionSec >= 0 && d.positionSec <= 86400
+        && d.startedAtMs is number && d.startedAtMs > 0
+        && d.updatedAt is timestamp;
+    }
+
+    // Private 1-to-1 Direct Message Blueprint (/directMessages/{dmId})
+    function isValidDirectMessage(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'senderUid',
+          'receiverUid',
+          'senderUser',
+          'receiverUser',
+          'message',
+          'createdAtMs',
+          'isRead',
+          'createdAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'senderUid',
+          'receiverUid',
+          'senderUser',
+          'receiverUser',
+          'message',
+          'type',
+          'imageUrl',
+          'giftData',
+          'createdAtMs',
+          'isRead',
+          'createdAt'
+        ])
+        && isValidId(d.id)
+        && isValidId(d.senderUid)
+        && isValidId(d.receiverUid)
+        && d.senderUid != d.receiverUid
+        && isValidPublicUser(d.senderUser)
+        && isValidPublicUser(d.receiverUser)
+        && d.message is string && d.message.size() >= 1 && d.message.size() <= 2000
+        && (!('type' in d) || d.type == null || (d.type is string && d.type.size() >= 3 && d.type.size() <= 20 && d.type in ['text', 'room_invite', 'photo', 'gift', 'gif']))
+        && (!('imageUrl' in d) || d.imageUrl == null || (d.imageUrl is string && d.imageUrl.size() <= 180000))
+        && (!('giftData' in d) || d.giftData == null || (
+          isValidGiftData(d.giftData)
+          && (!('receiverId' in d.giftData) || d.giftData.receiverId == null || d.giftData.receiverId != d.senderUid)
+        ))
+        && (!('type' in d) || (d.type != 'photo' && d.type != 'gif') || ('imageUrl' in d && d.imageUrl is string && d.imageUrl.size() >= 1 && d.imageUrl.size() <= 180000))
+        && (!('type' in d) || d.type != 'gift' || ('giftData' in d && d.giftData != null && isValidGiftData(d.giftData)))
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.isRead is bool
+        && d.createdAt is timestamp;
+    }
+
+    // User Following Relationship Blueprint (/users/{userId}/following/{targetUid})
+    function isValidFollowingDoc(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'followerUid',
+          'targetUid',
+          'targetUser',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'followerUid',
+          'targetUid',
+          'targetUser',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && isValidId(d.id)
+        && isValidId(d.followerUid)
+        && isValidId(d.targetUid)
+        && d.id == d.targetUid
+        && d.followerUid != d.targetUid
+        && isValidPublicUser(d.targetUser)
+        && d.targetUser.id == d.targetUid
+        && d.targetUser.uid == d.targetUid
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.createdAt is timestamp;
+    }
+
+    // User Follower Relationship Blueprint (/users/{userId}/followers/{followerUid})
+    function isValidFollowerDoc(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'followerUid',
+          'targetUid',
+          'followerUser',
+          'visibility',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'followerUid',
+          'targetUid',
+          'followerUser',
+          'visibility',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && isValidId(d.id)
+        && isValidId(d.followerUid)
+        && isValidId(d.targetUid)
+        && d.id == d.followerUid
+        && d.followerUid != d.targetUid
+        && isValidPublicUser(d.followerUser)
+        && d.followerUser.id == d.followerUid
+        && d.followerUser.uid == d.followerUid
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.createdAt is timestamp;
+    }
+
+    // User DM Blocklist Blueprint (/users/{userId}/blockedUsers/{targetUid})
+    function isValidUserBlockedDoc(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'blockerUid',
+          'targetUid',
+          'targetUser',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'blockerUid',
+          'targetUid',
+          'targetUser',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && isValidId(d.id)
+        && isValidId(d.blockerUid)
+        && isValidId(d.targetUid)
+        && d.id == d.targetUid
+        && d.blockerUid != d.targetUid
+        && isValidPublicUser(d.targetUser)
+        && d.targetUser.id == d.targetUid
+        && d.targetUser.uid == d.targetUid
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.createdAt is timestamp;
+    }
+
+    // Bounded 2-User Participants List Guard
+    function isValidTwoParticipants(rawParts) {
+      let p = rawParts;
+      return p is list
+        && p.size() == 2
+        && isValidId(p[0])
+        && isValidId(p[1])
+        && p[0] != p[1];
+    }
+
+    // 1-to-1 Chat Thread Blueprint (/chats/{chatId}) - Total function safe against legacy missing/malformed fields
+    function isValidChatThread(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'participants',
+          'userAId',
+          'userBId',
+          'userA',
+          'userB',
+          'lastSenderId',
+          'lastMessage',
+          'lastMessageMs',
+          'lastMessageTime',
+          'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'participants',
+          'userAId',
+          'userBId',
+          'userA',
+          'userB',
+          'lastSenderId',
+          'lastMessage',
+          'lastMessageMs',
+          'lastMessageTime',
+          'userAActive',
+          'userAActiveAtMs',
+          'userATyping',
+          'userATypingAtMs',
+          'userBActive',
+          'userBActiveAtMs',
+          'userBTyping',
+          'userBTypingAtMs',
+          'updatedAt'
+        ])
+        && isValidId(d.id)
+        && isValidTwoParticipants(d.participants)
+        && isValidId(d.userAId)
+        && isValidId(d.userBId)
+        && d.participants[0] == d.userAId
+        && d.participants[1] == d.userBId
+        && (d.id == (d.userAId + '_' + d.userBId) || d.userAId.size() > 56 || d.userBId.size() > 56)
+        && isLeanChatUser(d.userA, d.userAId)
+        && isLeanChatUser(d.userB, d.userBId)
+        && isValidId(d.lastSenderId)
+        && d.lastSenderId in d.participants
+        && d.lastMessage is string && d.lastMessage.size() >= 0 && d.lastMessage.size() <= 2000
+        && d.lastMessageMs is number && d.lastMessageMs >= 0
+        && d.lastMessageTime is timestamp
+        && (!('userAActive' in d) || d.userAActive == null || d.userAActive is bool)
+        && (!('userAActiveAtMs' in d) || d.userAActiveAtMs == null || (d.userAActiveAtMs is number && d.userAActiveAtMs >= 0))
+        && (!('userATyping' in d) || d.userATyping == null || d.userATyping is bool)
+        && (!('userATypingAtMs' in d) || d.userATypingAtMs == null || (d.userATypingAtMs is number && d.userATypingAtMs >= 0))
+        && (!('userBActive' in d) || d.userBActive == null || d.userBActive is bool)
+        && (!('userBActiveAtMs' in d) || d.userBActiveAtMs == null || (d.userBActiveAtMs is number && d.userBActiveAtMs >= 0))
+        && (!('userBTyping' in d) || d.userBTyping == null || d.userBTyping is bool)
+        && (!('userBTypingAtMs' in d) || d.userBTypingAtMs == null || (d.userBTypingAtMs is number && d.userBTypingAtMs >= 0))
+        && d.updatedAt is timestamp;
+    }
+
+    // Preserves the exact 2-participant set {userAId, userBId} while safely normalizing legacy unsorted/user-list threads
+    function isChatParticipantSetPreserved(chatId, oldDoc, newDoc) {
+      return (request.auth.uid in newDoc.participants || isAdmin())
+        && (
+          (
+            'participants' in oldDoc
+            && oldDoc.participants is list
+            && oldDoc.participants.size() == 2
+            && newDoc.userAId in oldDoc.participants
+            && newDoc.userBId in oldDoc.participants
+            && (request.auth.uid in oldDoc.participants || isAdmin())
+          )
+          || (
+            (!('participants' in oldDoc) || !(oldDoc.participants is list) || oldDoc.participants.size() != 2)
+            && chatId == (newDoc.userAId + '_' + newDoc.userBId)
+            && (
+              !('users' in oldDoc)
+              || !(oldDoc.users is list)
+              || oldDoc.users.size() != 2
+              || (newDoc.userAId in oldDoc.users && newDoc.userBId in oldDoc.users)
+            )
+          )
+        );
+    }
+
+    // Ensures userA never spoofs or mutates userB's active/typing presence flags
+    function isUserBPresencePreserved(oldDoc, newDoc) {
+      return (
+          !('userBActive' in newDoc)
+          || ('userBActive' in oldDoc && oldDoc.userBActive is bool && newDoc.userBActive == oldDoc.userBActive)
+          || ((!('userBActive' in oldDoc) || !(oldDoc.userBActive is bool)) && (newDoc.userBActive == false || newDoc.userBActive == null))
+        )
+        && (
+          !('userBTyping' in newDoc)
+          || ('userBTyping' in oldDoc && oldDoc.userBTyping is bool && newDoc.userBTyping == oldDoc.userBTyping)
+          || ((!('userBTyping' in oldDoc) || !(oldDoc.userBTyping is bool)) && (newDoc.userBTyping == false || newDoc.userBTyping == null))
+        )
+        && (
+          !('userBActiveAtMs' in newDoc)
+          || ('userBActiveAtMs' in oldDoc && oldDoc.userBActiveAtMs is number && oldDoc.userBActiveAtMs >= 0 && newDoc.userBActiveAtMs == oldDoc.userBActiveAtMs)
+          || ((!('userBActiveAtMs' in oldDoc) || !(oldDoc.userBActiveAtMs is number) || oldDoc.userBActiveAtMs < 0) && (newDoc.userBActiveAtMs == 0 || newDoc.userBActiveAtMs == null))
+        )
+        && (
+          !('userBTypingAtMs' in newDoc)
+          || ('userBTypingAtMs' in oldDoc && oldDoc.userBTypingAtMs is number && oldDoc.userBTypingAtMs >= 0 && newDoc.userBTypingAtMs == oldDoc.userBTypingAtMs)
+          || ((!('userBTypingAtMs' in oldDoc) || !(oldDoc.userBTypingAtMs is number) || oldDoc.userBTypingAtMs < 0) && (newDoc.userBTypingAtMs == 0 || newDoc.userBTypingAtMs == null))
+        );
+    }
+
+    // Ensures userB never spoofs or mutates userA's active/typing presence flags
+    function isUserAPresencePreserved(oldDoc, newDoc) {
+      return (
+          !('userAActive' in newDoc)
+          || ('userAActive' in oldDoc && oldDoc.userAActive is bool && newDoc.userAActive == oldDoc.userAActive)
+          || ((!('userAActive' in oldDoc) || !(oldDoc.userAActive is bool)) && (newDoc.userAActive == false || newDoc.userAActive == null))
+        )
+        && (
+          !('userATyping' in newDoc)
+          || ('userATyping' in oldDoc && oldDoc.userATyping is bool && newDoc.userATyping == oldDoc.userATyping)
+          || ((!('userATyping' in oldDoc) || !(oldDoc.userATyping is bool)) && (newDoc.userATyping == false || newDoc.userATyping == null))
+        )
+        && (
+          !('userAActiveAtMs' in newDoc)
+          || ('userAActiveAtMs' in oldDoc && oldDoc.userAActiveAtMs is number && oldDoc.userAActiveAtMs >= 0 && newDoc.userAActiveAtMs == oldDoc.userAActiveAtMs)
+          || ((!('userAActiveAtMs' in oldDoc) || !(oldDoc.userAActiveAtMs is number) || oldDoc.userAActiveAtMs < 0) && (newDoc.userAActiveAtMs == 0 || newDoc.userAActiveAtMs == null))
+        )
+        && (
+          !('userATypingAtMs' in newDoc)
+          || ('userATypingAtMs' in oldDoc && oldDoc.userATypingAtMs is number && oldDoc.userATypingAtMs >= 0 && newDoc.userATypingAtMs == oldDoc.userATypingAtMs)
+          || ((!('userATypingAtMs' in oldDoc) || !(oldDoc.userATypingAtMs is number) || oldDoc.userATypingAtMs < 0) && (newDoc.userATypingAtMs == 0 || newDoc.userATypingAtMs == null))
+        );
+    }
+
+    // 1-to-1 Chat Subcollection Message Blueprint (/chats/{chatId}/messages/{messageId})
+    function isValidChatSubMessage(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'chatId',
+          'participants',
+          'senderId',
+          'receiverId',
+          'text',
+          'type',
+          'createdAtMs',
+          'timestamp'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'chatId',
+          'participants',
+          'senderId',
+          'receiverId',
+          'text',
+          'type',
+          'roomId',
+          'imageUrl',
+          'giftData',
+          'createdAtMs',
+          'timestamp'
+        ])
+        && isValidId(d.id)
+        && isValidId(d.chatId)
+        && isValidTwoParticipants(d.participants)
+        && isValidId(d.senderId)
+        && isValidId(d.receiverId)
+        && d.senderId != d.receiverId
+        && d.senderId in d.participants
+        && d.receiverId in d.participants
+        && d.text is string && d.text.size() >= 1 && d.text.size() <= 2000
+        && d.type is string && d.type.size() >= 3 && d.type.size() <= 20 && d.type in ['text', 'room_invite', 'photo', 'gift', 'gif']
+        && (!('roomId' in d) || d.roomId == null || isValidId(d.roomId))
+        && (!('imageUrl' in d) || d.imageUrl == null || (d.imageUrl is string && d.imageUrl.size() <= 180000))
+        && (!('giftData' in d) || d.giftData == null || (
+          isValidGiftData(d.giftData)
+          && (!('receiverId' in d.giftData) || d.giftData.receiverId == null || d.giftData.receiverId != d.senderId)
+        ))
+        && ((d.type != 'photo' && d.type != 'gif') || ('imageUrl' in d && d.imageUrl is string && d.imageUrl.size() >= 1 && d.imageUrl.size() <= 180000))
+        && (d.type != 'gift' || ('giftData' in d && d.giftData != null && isValidGiftData(d.giftData)))
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.timestamp is timestamp;
+    }
+
+    function hasAuthChatParticipant(parentData) {
+      let p = parentData;
+      return p is map
+        && 'participants' in p
+        && p.participants is list
+        && request.auth.uid in p.participants;
+    }
+
+    function isParentChatParticipantAfter(chatId) {
+      let chatPath = /databases/$(database)/documents/chats/$(chatId);
+      return existsAfter(chatPath) && hasAuthChatParticipant(getAfter(chatPath).data);
+    }
+
+    function isValidScopedChatSendCommon(newDoc) {
+      let d = newDoc;
+      return 'lastSenderId' in d
+        && d.lastSenderId == request.auth.uid
+        && 'lastMessage' in d
+        && d.lastMessage is string
+        && d.lastMessage.size() >= 1
+        && d.lastMessage.size() <= 2000
+        && 'lastMessageMs' in d
+        && d.lastMessageMs is number
+        && d.lastMessageMs > 0
+        && 'lastMessageTime' in d
+        && d.lastMessageTime == request.time;
+    }
+
+    function isAllowedChatThreadAffectedKeys(oldDoc, newDoc) {
+      return newDoc.diff(oldDoc).affectedKeys().hasOnly([
+        'id',
+        'participants',
+        'userAId',
+        'userBId',
+        'userA',
+        'userB',
+        'lastSenderId',
+        'lastMessage',
+        'lastMessageMs',
+        'lastMessageTime',
+        'userAActive',
+        'userAActiveAtMs',
+        'userATyping',
+        'userATypingAtMs',
+        'userBActive',
+        'userBActiveAtMs',
+        'userBTyping',
+        'userBTypingAtMs',
+        'updatedAt',
+        'createdAt',
+        'createdAtMs',
+        'updatedAtMs',
+        'lastUpdated',
+        'lastMessageAt',
+        'unreadCount',
+        'unreadBy',
+        'seenBy',
+        'users',
+        'participantIds',
+        'memberIds',
+        'typing',
+        'typingUsers',
+        'activeUsers',
+        'senderId',
+        'receiverId',
+        'senderUid',
+        'receiverUid',
+        'senderUser',
+        'receiverUser',
+        'message',
+        'text',
+        'timestamp',
+        'type',
+        'roomId',
+        'roomName',
+        'isRead',
+        'lastMessageType',
+        'lastSenderUid'
+      ]);
+    }
+
+    // Coin Purchase Approval Request Blueprint (/coinRequests/{requestId})
+    function isValidCoinRequest(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'userId',
+          'numericId',
+          'userName',
+          'userAvatar',
+          'coins',
+          'priceLabel',
+          'paymentId',
+          'status',
+          'createdAtMs',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'userId',
+          'numericId',
+          'userName',
+          'userAvatar',
+          'coins',
+          'priceLabel',
+          'paymentId',
+          'status',
+          'rejectionReason',
+          'reviewedByUid',
+          'createdAtMs',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(d.id)
+        && isValidId(d.userId)
+        && d.numericId is string && d.numericId.size() >= 1 && d.numericId.size() <= 32
+        && d.userName is string && d.userName.size() >= 1 && d.userName.size() <= 120
+        && d.userAvatar is string && d.userAvatar.size() <= 2048
+        && d.coins is int && d.coins >= 1 && d.coins <= 1000000
+        && d.priceLabel is string && d.priceLabel.size() >= 1 && d.priceLabel.size() <= 32
+        && d.paymentId is string && d.paymentId.size() >= 1 && d.paymentId.size() <= 80
+        && d.status is string && d.status.size() >= 7 && d.status.size() <= 8 && d.status in ['PENDING', 'APPROVED', 'REJECTED']
+        && (!('rejectionReason' in d) || d.rejectionReason == null || (d.rejectionReason is string && d.rejectionReason.size() >= 1 && d.rejectionReason.size() <= 300))
+        && (!('reviewedByUid' in d) || d.reviewedByUid == null || (d.reviewedByUid is string && d.reviewedByUid.size() >= 1 && d.reviewedByUid.size() <= 128))
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.updatedAtMs is number && d.updatedAtMs > 0
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    // Daily Login Reward Claim Blueprint (/users/{userId}/dailyRewards/{claimId})
+    function isValidDailyRewardClaim(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'uid',
+          'dateKey',
+          'rewardCoins',
+          'streakDay',
+          'claimedAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'uid',
+          'dateKey',
+          'rewardCoins',
+          'streakDay',
+          'claimedAt'
+        ])
+        && d.id is string && d.id.size() >= 1 && d.id.size() <= 32
+        && isValidId(d.uid)
+        && d.dateKey is string && d.dateKey.size() >= 1 && d.dateKey.size() <= 32
+        && d.rewardCoins is int && d.rewardCoins >= 0 && d.rewardCoins <= 5000
+        && d.streakDay is int && d.streakDay >= 0 && d.streakDay <= 7
+        && d.claimedAt is timestamp;
+    }
+
+    // Strict Target Room Active-Admin Check for Cross-Room PK Battles (no global admin bypass)
+    function isRoomAdminCurrentlyOnline(roomId, rawRoom) {
+      let seat1Path = /databases/$(database)/documents/rooms/$(roomId)/seats/seat-1;
+      return isRoomAdminPresent(rawRoom)
+        || (exists(seat1Path) && isSeat1LiveAdmin(roomId, rawRoom, get(seat1Path).data));
+    }
+
+    function canCreatePkBattleRoomsGate(challengerRoomId, targetRoomId) {
+      let chPath = /databases/$(database)/documents/rooms/$(challengerRoomId);
+      let tgPath = /databases/$(database)/documents/rooms/$(targetRoomId);
+      return exists(chPath)
+        && exists(tgPath)
+        && !isPrivateRoomDoc(get(chPath).data)
+        && !isPrivateRoomDoc(get(tgPath).data)
+        && (getRoomAdminUid(get(chPath).data) == request.auth.uid || (challengerRoomId == 'room-101' && isAdmin()))
+        && isRoomAdminCurrentlyOnline(targetRoomId, get(tgPath).data);
+    }
+
+    // Cross-Room PK Battle Schema Blueprint (/pkBattles/{battleId})
+    function isValidPkBattle(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'visibility',
+          'roomIds',
+          'challengerRoomId',
+          'challengerRoomName',
+          'challengerAdminUid',
+          'challengerAdminName',
+          'challengerAdminPhoto',
+          'targetRoomId',
+          'targetRoomName',
+          'targetAdminUid',
+          'targetAdminName',
+          'targetAdminPhoto',
+          'durationSec',
+          'status',
+          'challengerScore',
+          'targetScore',
+          'createdAtMs',
+          'startedAtMs',
+          'endsAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'visibility',
+          'roomIds',
+          'challengerRoomId',
+          'challengerRoomName',
+          'challengerAdminUid',
+          'challengerAdminName',
+          'challengerAdminPhoto',
+          'targetRoomId',
+          'targetRoomName',
+          'targetAdminUid',
+          'targetAdminName',
+          'targetAdminPhoto',
+          'durationSec',
+          'status',
+          'challengerScore',
+          'targetScore',
+          'createdAtMs',
+          'startedAtMs',
+          'endsAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(d.id)
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'
+        && isValidId(d.challengerRoomId)
+        && isValidId(d.targetRoomId)
+        && d.challengerRoomId != d.targetRoomId
+        && d.roomIds is list
+        && d.roomIds.size() == 2
+        && isValidId(d.roomIds[0])
+        && isValidId(d.roomIds[1])
+        && d.roomIds[0] == d.challengerRoomId
+        && d.roomIds[1] == d.targetRoomId
+        && d.challengerRoomName is string && d.challengerRoomName.size() >= 1 && d.challengerRoomName.size() <= 500
+        && isValidId(d.challengerAdminUid)
+        && d.challengerAdminName is string && d.challengerAdminName.size() >= 1 && d.challengerAdminName.size() <= 500
+        && d.challengerAdminPhoto is string && d.challengerAdminPhoto.size() <= 250000
+        && d.targetRoomName is string && d.targetRoomName.size() >= 1 && d.targetRoomName.size() <= 500
+        && isValidId(d.targetAdminUid)
+        && d.targetAdminName is string && d.targetAdminName.size() >= 1 && d.targetAdminName.size() <= 500
+        && d.targetAdminPhoto is string && d.targetAdminPhoto.size() <= 250000
+        && d.durationSec is int && d.durationSec in [900, 1800, 3600]
+        && d.status is string && d.status.size() >= 5 && d.status.size() <= 16
+        && d.status in ['pending', 'active', 'declined', 'cancelled', 'ended']
+        && d.challengerScore is number && d.challengerScore >= 0 && d.challengerScore <= 100000000
+        && d.targetScore is number && d.targetScore >= 0 && d.targetScore <= 100000000
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.startedAtMs is number && d.startedAtMs >= 0
+        && d.endsAtMs is number && d.endsAtMs >= 0
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    // User Profile Post Blueprint (/userPosts/{postId})
+    function isValidUserPost(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'visibility',
+          'authorUid',
+          'authorUser',
+          'imageUrl',
+          'caption',
+          'likes',
+          'likesCount',
+          'createdAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'visibility',
+          'authorUid',
+          'authorUser',
+          'imageUrl',
+          'caption',
+          'likes',
+          'likesCount',
+          'createdAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(d.id)
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'
+        && isValidId(d.authorUid)
+        && isValidPublicUser(d.authorUser)
+        && d.authorUser.id == d.authorUid
+        && d.authorUser.uid == d.authorUid
+        && d.imageUrl is string && d.imageUrl.size() >= 0 && d.imageUrl.size() <= 180000
+        && d.caption is string && d.caption.size() >= 0 && d.caption.size() <= 600
+        && (d.imageUrl.size() >= 1 || d.caption.size() >= 1)
+        && d.likes is list
+        && d.likes.size() <= 1000
+        && (d.likes.size() == 0 || isValidId(d.likes[0]))
+        && d.likesCount is int && d.likesCount >= 0 && d.likesCount <= 1000
+        && d.likesCount == d.likes.size()
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    // Exact Set-Transition Guard for UserPost likes array (blocks duplicate UIDs & third-party like spoofing/removal)
+    function canTogglePostLikesArray(rawOldDoc, rawNewDoc) {
+      let oldDoc = rawOldDoc;
+      let newDoc = rawNewDoc;
+      let oldLikes = ('likes' in oldDoc && oldDoc.likes is list) ? oldDoc.likes : [];
+      let newLikes = newDoc.likes;
+      let callerSet = [request.auth.uid].toSet();
+      let oldSet = oldLikes.toSet();
+      let newSet = newLikes.toSet();
+      return newLikes.size() == newSet.size()
+        && (
+          (!(request.auth.uid in oldSet) && newSet == oldSet.union(callerSet))
+          || ((request.auth.uid in oldSet) && newSet == oldSet.difference(callerSet))
+        );
+    }
+
+    // User Profile Post Like Blueprint (/userPosts/{postId}/likes/{likerUid})
+    function isValidUserPostLike(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'postId',
+          'likerUid',
+          'visibility',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'postId',
+          'likerUid',
+          'visibility',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && isValidId(d.id)
+        && isValidId(d.postId)
+        && isValidId(d.likerUid)
+        && d.id == d.likerUid
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.createdAt is timestamp;
+    }
+
+    // User Profile Post Comment Blueprint (/userPosts/{postId}/comments/{commentId})
+    function isValidUserPostComment(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'postId',
+          'visibility',
+          'authorUid',
+          'authorUser',
+          'text',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'postId',
+          'visibility',
+          'authorUid',
+          'authorUser',
+          'text',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && isValidId(d.id)
+        && isValidId(d.postId)
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'
+        && isValidId(d.authorUid)
+        && isValidPublicUser(d.authorUser)
+        && d.authorUser.id == d.authorUid
+        && d.authorUser.uid == d.authorUid
+        && d.text is string && d.text.size() >= 1 && d.text.size() <= 500
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.createdAt is timestamp;
+    }
+
+    // Shake and Chat Matchmaking Queue Blueprint (/shakeQueue/{seekerUid})
+    function isValidShakeQueueEntry(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'uid',
+          'alias',
+          'status',
+          'matchedSessionId',
+          'matchedByUid',
+          'visibility',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'uid',
+          'alias',
+          'status',
+          'matchedSessionId',
+          'matchedByUid',
+          'visibility',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(d.id)
+        && isValidId(d.uid)
+        && d.id == d.uid
+        && d.alias is string && d.alias.size() >= 1 && d.alias.size() <= 80
+        && d.status is string && d.status.size() >= 7 && d.status.size() <= 16
+        && d.status in ['searching', 'matched']
+        && d.matchedSessionId is string && d.matchedSessionId.size() <= 128
+        && d.matchedByUid is string && d.matchedByUid.size() <= 128
+        && (
+          (d.status == 'searching' && d.matchedSessionId == '' && d.matchedByUid == '')
+          || (d.status == 'matched' && isValidId(d.matchedSessionId) && isValidId(d.matchedByUid))
+        )
+        && d.visibility is string && d.visibility.size() <= 16 && d.visibility == 'public'
+        && d.updatedAtMs is number && d.updatedAtMs > 0
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    // Shake and Chat Anonymous 1-to-1 Session Blueprint (/shakeSessions/{sessionId})
+    function isValidShakeSession(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'participants',
+          'userAId',
+          'userBId',
+          'aliasA',
+          'aliasB',
+          'status',
+          'revealA',
+          'revealB',
+          'createdAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'participants',
+          'userAId',
+          'userBId',
+          'aliasA',
+          'aliasB',
+          'status',
+          'revealA',
+          'revealB',
+          'revealedUserA',
+          'revealedUserB',
+          'createdAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(d.id)
+        && isValidTwoParticipants(d.participants)
+        && isValidId(d.userAId)
+        && isValidId(d.userBId)
+        && d.userAId != d.userBId
+        && d.participants[0] == d.userAId
+        && d.participants[1] == d.userBId
+        && d.aliasA is string && d.aliasA.size() >= 1 && d.aliasA.size() <= 80
+        && d.aliasB is string && d.aliasB.size() >= 1 && d.aliasB.size() <= 80
+        && d.status is string && d.status.size() >= 5 && d.status.size() <= 16
+        && d.status in ['active', 'ended']
+        && d.revealA is bool
+        && d.revealB is bool
+        && (
+          !('revealedUserA' in d)
+          || d.revealedUserA == null
+          || (
+            d.revealA == true
+            && isValidPublicUser(d.revealedUserA)
+            && d.revealedUserA.id == d.userAId
+            && d.revealedUserA.uid == d.userAId
+          )
+        )
+        && (
+          !('revealedUserB' in d)
+          || d.revealedUserB == null
+          || (
+            d.revealB == true
+            && isValidPublicUser(d.revealedUserB)
+            && d.revealedUserB.id == d.userBId
+            && d.revealedUserB.uid == d.userBId
+          )
+        )
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    // Shake and Chat Private Session Message Blueprint (/shakeSessions/{sessionId}/messages/{messageId})
+    function isValidShakeMessage(rawData) {
+      let d = rawData;
+      return d is map
+        && d.keys().hasAll([
+          'id',
+          'sessionId',
+          'participants',
+          'senderId',
+          'senderAlias',
+          'text',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'sessionId',
+          'participants',
+          'senderId',
+          'senderAlias',
+          'text',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && isValidId(d.id)
+        && isValidId(d.sessionId)
+        && isValidTwoParticipants(d.participants)
+        && isValidId(d.senderId)
+        && d.senderId in d.participants
+        && d.senderAlias is string && d.senderAlias.size() >= 1 && d.senderAlias.size() <= 80
+        && d.text is string && d.text.size() >= 1 && d.text.size() <= 1000
+        && d.createdAtMs is number && d.createdAtMs > 0
+        && d.createdAt is timestamp;
+    }
+
+    function canUpdateRoomWithDiff(roomId, oldDoc, newDoc, changedKeys) {
+      return (
+        // Path A: Scoped Gift & Treasure Progress Update on Public Rooms (checks changedKeys first to short-circuit in ~14 expressions)
+        (
+          changedKeys.hasOnly([
+            'treasureProgress',
+            'lastGiftAnimationFor',
+            'lastGiftEventId',
+            'lastGiftSenderName',
+            'lastGiftReceiverName',
+            'lastGiftIcon',
+            'lastGiftName',
+            'lastGiftCount',
+            'updatedAt'
+          ])
+          && isValidRoomGiftPatch(newDoc)
+          && !(isPrivateRoomDoc(oldDoc) || isPrivateRoomDoc(newDoc))
+          && (
+            !changedKeys.hasAny(['lastGiftAnimationFor'])
+            || newDoc.lastGiftAnimationFor == null
+            || newDoc.lastGiftAnimationFor != request.auth.uid
+          )
+          && (
+            isAdmin()
+            || isRoomOwnerUid(oldDoc, request.auth.uid)
+            || (
+              (
+                ('visibility' in oldDoc && oldDoc.visibility == 'public')
+                || roomId in ['room-101', 'room-102']
+              )
+              && !isRoomBlockedUser(roomId, request.auth.uid)
+            )
+          )
+        )
+        ||
+        // Path A2: Scoped Open-to-Battle Auto-Match Toggle (checks changedKeys first to short-circuit in ~8 expressions)
+        (
+          changedKeys.hasOnly([
+            'openToBattle',
+            'updatedAt'
+          ])
+          && 'openToBattle' in newDoc
+          && newDoc.openToBattle is bool
+          && !(isPrivateRoomDoc(oldDoc) || isPrivateRoomDoc(newDoc))
+          && (
+            isRoomOwnerUid(oldDoc, request.auth.uid)
+            || (roomId == 'room-101' && isAdmin())
+          )
+        )
+        ||
+        // Path A3: Scoped Room Admin Stage & Lock State Sync (short-circuits in ~60 expressions, immune to legacy room fields)
+        (
+          changedKeys.hasOnly([
+            'seats',
+            'seatedUsers',
+            'activeUsersCount',
+            'adminPresent',
+            'openToBattle',
+            'isLocked',
+            'chatMode',
+            'admins',
+            'adminIds',
+            'adminId',
+            'hostId',
+            'hostUid',
+            'createdBy',
+            'updatedAt'
+          ])
+          && 'seats' in newDoc
+          && isValidEightSeats(newDoc.seats)
+          && (!('seatedUsers' in newDoc) || newDoc.seatedUsers == null || isValidIdList60(newDoc.seatedUsers))
+          && 'activeUsersCount' in newDoc
+          && newDoc.activeUsersCount is number
+          && newDoc.activeUsersCount >= 0
+          && newDoc.activeUsersCount <= 10000
+          && (!('adminPresent' in newDoc) || newDoc.adminPresent == null || newDoc.adminPresent is bool)
+          && (!('openToBattle' in newDoc) || newDoc.openToBattle == null || newDoc.openToBattle is bool)
+          && (!('isLocked' in newDoc) || newDoc.isLocked == null || newDoc.isLocked is bool)
+          && (!('chatMode' in newDoc) || newDoc.chatMode == null || (newDoc.chatMode is string && newDoc.chatMode.size() <= 24 && newDoc.chatMode in ['everyone', 'seat-only', 'owner-only']))
+          && (!('admins' in newDoc) || newDoc.admins == null || isValidIdList60(newDoc.admins))
+          && (!('adminIds' in newDoc) || newDoc.adminIds == null || isValidIdList60(newDoc.adminIds))
+          && (
+            (
+              (
+                isRoomOwnerUid(oldDoc, request.auth.uid)
+                || isRoomConfiguredAdmin(oldDoc, request.auth.uid)
+                || isRoomCoHost(roomId, request.auth.uid)
+                || isUserRoleAdmin()
+              )
+              && !changedKeys.hasAny(['adminId', 'hostId', 'hostUid', 'createdBy'])
+            )
+            || isAdmin()
+          )
+        )
+        ||
+        // Path A4: Scoped 24h Room Theme Update (Host/Admin only, short-circuits in ~8 expressions)
+        (
+          changedKeys.hasOnly([
+            'roomTheme',
+            'updatedAt'
+          ])
+          && (!('roomTheme' in newDoc) || newDoc.roomTheme == null || (newDoc.roomTheme is string && newDoc.roomTheme.size() <= 128))
+          && (
+            isRoomOwnerUid(oldDoc, request.auth.uid)
+            || (roomId == 'room-101' && isAdmin())
+          )
+        )
+        ||
+        // Path B: Full Schema-Validated Room Update (Admin / Host / Active Participant)
+        (
+          isValidRoom(newDoc)
+          && newDoc.id == roomId
+          && (
+            ('createdAt' in oldDoc && oldDoc.createdAt is timestamp && newDoc.createdAt == oldDoc.createdAt)
+            || ((!('createdAt' in oldDoc) || !(oldDoc.createdAt is timestamp)) && newDoc.createdAt == request.time)
+          )
+          && (
+            // Bootstrapped Admin escape hatch (bounded by isVerifiedUser, isValidRoom, createdAt, updatedAt)
+            isAdmin()
+            ||
+            // Tier 1 Action: Room Admin/Host updating room metadata, adminPresent, lock/chatMode, admins, openToBattle, seats, or gift state
+            (
+              (
+                isRoomOwnerUid(oldDoc, request.auth.uid)
+                || isRoomConfiguredAdmin(oldDoc, request.auth.uid)
+              )
+              && changedKeys.hasOnly([
+                'name',
+                'category',
+                'adminName',
+                'adminPhoto',
+                'adminPresent',
+                'openToBattle',
+                'isLocked',
+                'chatMode',
+                'admins',
+                'adminIds',
+                'visibility',
+                'seats',
+                'seatedUsers',
+                'activeUsersCount',
+                'treasureProgress',
+                'backgroundUrl',
+                'roomTheme',
+                'currentSong',
+                'lastGiftAnimationFor',
+                'lastGiftEventId',
+                'lastGiftSenderName',
+                'lastGiftReceiverName',
+                'lastGiftIcon',
+                'lastGiftName',
+                'lastGiftCount',
+                'createdAt',
+                'updatedAt'
+              ])
+              && (
+                !(isPrivateRoomDoc(oldDoc) || isPrivateRoomDoc(newDoc))
+                || !changedKeys.hasAny([
+                  'openToBattle',
+                  'treasureProgress',
+                  'lastGiftAnimationFor',
+                  'lastGiftEventId',
+                  'lastGiftSenderName',
+                  'lastGiftReceiverName',
+                  'lastGiftIcon',
+                  'lastGiftName',
+                  'lastGiftCount'
+                ])
+              )
+            )
+            ||
+            // Tier 2 Action: Active Room Participant — Comment / gift / seat activity tabhi bhej sakta hai jab admin room me ho
+            (
+              changedKeys.hasOnly([
+                'seats',
+                'seatedUsers',
+                'activeUsersCount',
+                'treasureProgress',
+                'lastGiftAnimationFor',
+                'lastGiftEventId',
+                'lastGiftSenderName',
+                'lastGiftReceiverName',
+                'lastGiftIcon',
+                'lastGiftName',
+                'lastGiftCount',
+                'updatedAt'
+              ])
+              && 'visibility' in oldDoc
+              && oldDoc.visibility == 'public'
+              && (
+                !(isPrivateRoomDoc(oldDoc) || isPrivateRoomDoc(newDoc))
+                || !changedKeys.hasAny([
+                  'treasureProgress',
+                  'lastGiftAnimationFor',
+                  'lastGiftEventId',
+                  'lastGiftSenderName',
+                  'lastGiftReceiverName',
+                  'lastGiftIcon',
+                  'lastGiftName',
+                  'lastGiftCount'
+                ])
+              )
+              && isRoomUnlockedOrAdminWithDoc(roomId, oldDoc)
+              && isValidAllMemberSeatTransitions(oldDoc.seats, newDoc.seats)
+            )
+          )
+        )
+      );
+    }
+
+    // Trusted Admin Registry (Server-Only Writes)
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, write: if false;
+    }
+
+    // Public Non-PII User Profiles (Front DP & Back DP storage)
+    match /users/{userId} {
+      allow get: if isSignedIn()
+        && isValidId(userId)
+        && (
+          resource == null
+          || request.auth.uid == userId
+          || (
+            'visibility' in existing()
+            && existing().visibility == 'public'
+            && !('email' in existing())
+            && !('phone' in existing())
+            && !('boundEmail' in existing())
+            && !('boundPhone' in existing())
+            && !('googleEmail' in existing())
+          )
+          || isAdmin()
+        );
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && (userId == request.auth.uid || isAdmin())
+        && (!('id' in incoming()) || incoming().id == userId)
+        && (!('uid' in incoming()) || incoming().uid == request.auth.uid || isAdmin())
+        && (!('role' in incoming()) || incoming().role in ['user', 'admin', 'co-host'] || isAdmin());
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && (userId == request.auth.uid || isAdmin())
+        && (!('id' in incoming()) || incoming().id == userId)
+        && (!('uid' in incoming()) || incoming().uid == request.auth.uid || isAdmin())
+        && (!('role' in incoming()) || incoming().role in ['user', 'admin', 'co-host'])
+        && (isAdmin() || !('role' in incoming()) || incoming().role == 'user' || (resource != null && 'role' in resource.data && incoming().role == resource.data.role));
+
+      allow delete: if isAdmin();
+
+      // User Following Subcollection (/users/{userId}/following/{targetUid})
+      match /following/{targetUid} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(targetUid)
+          && (request.auth.uid == userId || isAdmin());
+
+        allow list: if isSignedIn()
+          && request.auth.uid == userId
+          && 'followerUid' in resource.data
+          && resource.data.followerUid == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(targetUid)
+          && userId == request.auth.uid
+          && isValidFollowingDoc(incoming())
+          && incoming().id == targetUid
+          && incoming().followerUid == request.auth.uid
+          && incoming().targetUid == targetUid
+          && incoming().createdAt == request.time;
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(targetUid)
+          && isValidFollowingDoc(incoming())
+          && incoming().id == existing().id
+          && incoming().followerUid == existing().followerUid
+          && incoming().targetUid == existing().targetUid
+          && incoming().createdAt == existing().createdAt
+          && (
+            isAdmin()
+            || (
+              userId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['targetUser', 'createdAtMs'])
+            )
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(targetUid)
+          && (userId == request.auth.uid || isAdmin());
+      }
+
+      // User Followers Subcollection (/users/{userId}/followers/{followerUid})
+      match /followers/{followerUid} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(followerUid)
+          && (
+            resource == null
+            || ('visibility' in existing() && existing().visibility == 'public')
+            || request.auth.uid == userId
+            || request.auth.uid == followerUid
+            || isAdmin()
+          );
+
+        allow list: if isSignedIn()
+          && 'visibility' in resource.data
+          && resource.data.visibility == 'public'
+          && 'targetUid' in resource.data
+          && resource.data.targetUid == userId;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(followerUid)
+          && followerUid == request.auth.uid
+          && userId != request.auth.uid
+          && isValidFollowerDoc(incoming())
+          && incoming().id == followerUid
+          && incoming().followerUid == request.auth.uid
+          && incoming().targetUid == userId
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/following/$(userId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(followerUid)
+          && isValidFollowerDoc(incoming())
+          && incoming().id == existing().id
+          && incoming().followerUid == existing().followerUid
+          && incoming().targetUid == existing().targetUid
+          && incoming().visibility == existing().visibility
+          && incoming().createdAt == existing().createdAt
+          && (
+            isAdmin()
+            || (
+              followerUid == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['followerUser', 'createdAtMs'])
+            )
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(followerUid)
+          && (
+            (
+              followerUid == request.auth.uid
+              && !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/following/$(userId))
+            )
+            || userId == request.auth.uid
+            || isAdmin()
+          );
+      }
+
+      // User DM Blocklist Subcollection (/users/{userId}/blockedUsers/{targetUid})
+      match /blockedUsers/{targetUid} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(targetUid)
+          && (
+            request.auth.uid == userId
+            || request.auth.uid == targetUid
+            || isAdmin()
+          );
+
+        allow list: if isSignedIn()
+          && request.auth.uid == userId
+          && 'blockerUid' in resource.data
+          && resource.data.blockerUid == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(targetUid)
+          && userId == request.auth.uid
+          && isValidUserBlockedDoc(incoming())
+          && incoming().id == targetUid
+          && incoming().blockerUid == request.auth.uid
+          && incoming().targetUid == targetUid
+          && incoming().createdAt == request.time;
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(targetUid)
+          && isValidUserBlockedDoc(incoming())
+          && incoming().id == existing().id
+          && incoming().blockerUid == existing().blockerUid
+          && incoming().targetUid == existing().targetUid
+          && incoming().createdAt == existing().createdAt
+          && (
+            isAdmin()
+            || (
+              userId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['targetUser', 'createdAtMs'])
+            )
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(targetUid)
+          && (userId == request.auth.uid || isAdmin());
+      }
+
+      // Daily Login Reward Claims (/users/{userId}/dailyRewards/{claimId})
+      // _clock reads server timestamp; YYYY-MM-DD docs are immutable once created (once per day)
+      match /dailyRewards/{claimId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && (request.auth.uid == userId || isAdmin());
+
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && isValidDailyRewardClaim(incoming())
+          && incoming().id == claimId
+          && incoming().uid == request.auth.uid
+          && incoming().dateKey == claimId
+          && incoming().claimedAt == request.time
+          && (
+            (
+              claimId == '_clock'
+              && incoming().rewardCoins == 0
+              && incoming().streakDay == 0
+            )
+            || (
+              claimId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+              && incoming().rewardCoins >= 1
+              && incoming().rewardCoins <= 5000
+              && incoming().streakDay >= 1
+              && incoming().streakDay <= 7
+            )
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && claimId == '_clock'
+          && isValidDailyRewardClaim(incoming())
+          && incoming().id == '_clock'
+          && incoming().uid == request.auth.uid
+          && incoming().dateKey == '_clock'
+          && incoming().rewardCoins == 0
+          && incoming().streakDay == 0
+          && incoming().claimedAt == request.time;
+
+        allow delete: if false;
+      }
+    }
+
+    // Live 8-Seat Audio Rooms
+    match /rooms/{roomId} {
+      allow get: if isSignedIn()
+        && isValidId(roomId)
+        && (
+          resource == null
+          || roomId in ['room-101', 'room-102']
+          || (resource != null && 'visibility' in existing() && existing().visibility == 'public')
+          || (resource != null && isRoomOwnerUid(existing(), request.auth.uid))
+          || isAdmin()
+        );
+
+      allow list: if isSignedIn()
+        && (
+          ('visibility' in resource.data && resource.data.visibility == 'public')
+          || ('hostUid' in resource.data && resource.data.hostUid == request.auth.uid)
+          || ('adminId' in resource.data && resource.data.adminId == request.auth.uid)
+          || ('hostId' in resource.data && resource.data.hostId == request.auth.uid)
+          || ('createdBy' in resource.data && resource.data.createdBy == request.auth.uid)
+          || ('ownerId' in resource.data && resource.data.ownerId == request.auth.uid)
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(roomId)
+        && isValidRoom(incoming())
+        && incoming().id == roomId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          !isPrivateRoomDoc(incoming())
+          || (
+            incoming().treasureProgress == 0
+            && (!('lastGiftEventId' in incoming()) || incoming().lastGiftEventId == null)
+            && (!('lastGiftAnimationFor' in incoming()) || incoming().lastGiftAnimationFor == null)
+          )
+        )
+        && (
+          (
+            incoming().hostUid == request.auth.uid
+            && incoming().hostId == request.auth.uid
+            && (!('adminId' in incoming()) || incoming().adminId == null || incoming().adminId == request.auth.uid)
+            && (!('createdBy' in incoming()) || incoming().createdBy == null || incoming().createdBy == request.auth.uid)
+          )
+          || (roomId in ['room-101', 'room-102'] && incoming().visibility == 'public')
+          || isAdmin()
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(roomId)
+        && incoming().updatedAt == request.time
+        && canUpdateRoomWithDiff(
+          roomId,
+          existing(),
+          incoming(),
+          incoming().diff(existing()).affectedKeys()
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(roomId)
+        && !(roomId in ['room-101', 'room-102'])
+        && (isRoomOwnerUid(existing(), request.auth.uid) || isAdmin());
+
+      // Per-Slot Live 8-Seat Stage Subcollection (/rooms/{roomId}/seats/seat-1 .. seat-8)
+      match /seats/{seatId} {
+        allow get: if isSignedIn()
+          && isValidId(roomId)
+          && isValidId(seatId)
+          && (
+            resource == null
+            || (resource != null && 'visibility' in existing() && existing().visibility == 'public')
+            || isAdmin()
+          );
+
+        allow list: if isSignedIn()
+          && 'roomId' in resource.data
+          && resource.data.roomId == roomId
+          && 'visibility' in resource.data
+          && resource.data.visibility == 'public';
+
+        allow create: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(seatId)
+          && seatId in ['seat-1', 'seat-2', 'seat-3', 'seat-4', 'seat-5', 'seat-6', 'seat-7', 'seat-8']
+          && isValidRoomSeatDoc(incoming())
+          && incoming().id == seatId
+          && incoming().roomId == roomId
+          && incoming().updatedAt == request.time
+          && (
+            (incoming().status == 'empty' && incoming().isLocked == false)
+            || isAdmin()
+            || (
+              exists(/databases/$(database)/documents/rooms/$(roomId))
+              && (
+                isRoomOwnerUid(get(/databases/$(database)/documents/rooms/$(roomId)).data, request.auth.uid)
+                || isRoomConfiguredAdmin(get(/databases/$(database)/documents/rooms/$(roomId)).data, request.auth.uid)
+                || (seatId != 'seat-1' && (isRoomCoHost(roomId, request.auth.uid) || isUserRoleAdmin()))
+              )
+            )
+          )
+          && exists(/databases/$(database)/documents/rooms/$(roomId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(seatId)
+          && seatId in ['seat-1', 'seat-2', 'seat-3', 'seat-4', 'seat-5', 'seat-6', 'seat-7', 'seat-8']
+          && isValidRoomSeatDoc(incoming())
+          && incoming().id == seatId
+          && incoming().roomId == roomId
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            ||
+            // Tier 1 Action: Room Admin/Host (or Co-Host / role admin on guest seats 2..8) assigning seats or moderating
+            (
+              exists(/databases/$(database)/documents/rooms/$(roomId))
+              && (
+                isRoomOwnerUid(get(/databases/$(database)/documents/rooms/$(roomId)).data, request.auth.uid)
+                || isRoomConfiguredAdmin(get(/databases/$(database)/documents/rooms/$(roomId)).data, request.auth.uid)
+                || (seatId != 'seat-1' && (isRoomCoHost(roomId, request.auth.uid) || isUserRoleAdmin()))
+              )
+            )
+            ||
+            // Tier 2 Action: Verified Seat Occupant updating own mic/DP/heartbeat (only while fresh on Seats 2-8) or vacating own seat
+            (
+              existing().status == 'occupied'
+              && existing().userId == request.auth.uid
+              && incoming().isLocked == existing().isLocked
+              && (
+                (
+                  incoming().status == 'occupied'
+                  && incoming().userId == request.auth.uid
+                  && seatId != 'seat-1'
+                  && !isRoomBlockedUser(roomId, request.auth.uid)
+                  && 'updatedAt' in existing()
+                  && existing().updatedAt is timestamp
+                  && request.time <= existing().updatedAt + duration.value(43200, 's')
+                )
+                || (incoming().status == 'empty' && incoming().userId == null)
+              )
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'userId',
+                'numericId',
+                'user',
+                'isSpeaking',
+                'isMuted',
+                'updatedAtMs',
+                'updatedAt'
+              ])
+            )
+          )
+          && exists(/databases/$(database)/documents/rooms/$(roomId));
+
+        allow delete: if false;
+      }
+
+      // Per-User Live Seat Requests Subcollection (/rooms/{roomId}/seatRequests/{requesterUid})
+      match /seatRequests/{requesterUid} {
+        allow get: if isSignedIn()
+          && isValidId(roomId)
+          && isValidId(requesterUid)
+          && (
+            resource == null
+            || request.auth.uid == requesterUid
+            || (resource != null && 'visibility' in existing() && existing().visibility == 'public')
+            || isAdmin()
+          );
+
+        allow list: if isSignedIn()
+          && 'roomId' in resource.data
+          && resource.data.roomId == roomId
+          && 'visibility' in resource.data
+          && resource.data.visibility == 'public';
+
+        allow create: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(requesterUid)
+          && requesterUid == request.auth.uid
+          && isValidRoomSeatRequest(incoming())
+          && incoming().id == requesterUid
+          && incoming().roomId == roomId
+          && incoming().requesterUid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && !isRoomBlockedUser(roomId, request.auth.uid)
+          && exists(/databases/$(database)/documents/rooms/$(roomId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(requesterUid)
+          && isValidRoomSeatRequest(incoming())
+          && incoming().id == requesterUid
+          && incoming().roomId == roomId
+          && incoming().requesterUid == requesterUid
+          && incoming().updatedAt == request.time
+          && !isRoomBlockedUser(roomId, request.auth.uid)
+          && exists(/databases/$(database)/documents/rooms/$(roomId))
+          && (
+            requesterUid == request.auth.uid
+            || isAdmin()
+            || isUserRoleAdmin()
+            || isRoomOwnerUid(get(/databases/$(database)/documents/rooms/$(roomId)).data, request.auth.uid)
+            || isRoomConfiguredAdmin(get(/databases/$(database)/documents/rooms/$(roomId)).data, request.auth.uid)
+            || isRoomCoHost(roomId, request.auth.uid)
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(requesterUid)
+          && (
+            requesterUid == request.auth.uid
+            || isAdmin()
+            || isUserRoleAdmin()
+            || (
+              exists(/databases/$(database)/documents/rooms/$(roomId))
+              && (
+                isRoomOwnerUid(get(/databases/$(database)/documents/rooms/$(roomId)).data, request.auth.uid)
+                || isRoomConfiguredAdmin(get(/databases/$(database)/documents/rooms/$(roomId)).data, request.auth.uid)
+                || isRoomCoHost(roomId, request.auth.uid)
+              )
+            )
+          );
+      }
+
+      // Room Live Presence Subcollection (Master Gate checks parent room existence)
+      match /presence/{memberUid} {
+        allow get: if isSignedIn()
+          && isValidId(roomId)
+          && isValidId(memberUid)
+          && (
+            resource == null
+            || (resource != null && 'visibility' in existing() && existing().visibility == 'public')
+            || (resource != null && 'uid' in existing() && existing().uid == request.auth.uid)
+          );
+
+        allow list: if isSignedIn()
+          && 'roomId' in resource.data
+          && resource.data.roomId == roomId
+          && 'visibility' in resource.data
+          && resource.data.visibility == 'public';
+
+        allow create: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(memberUid)
+          && memberUid == request.auth.uid
+          && isValidPresence(incoming())
+          && incoming().id == request.auth.uid
+          && incoming().uid == request.auth.uid
+          && incoming().roomId == roomId
+          && incoming().updatedAt == request.time
+          && !isRoomBlockedUser(roomId, request.auth.uid)
+          && exists(/databases/$(database)/documents/rooms/$(roomId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(memberUid)
+          && memberUid == request.auth.uid
+          && isValidPresence(incoming())
+          && incoming().id == request.auth.uid
+          && incoming().uid == request.auth.uid
+          && incoming().roomId == roomId
+          && incoming().updatedAt == request.time
+          && !isRoomBlockedUser(roomId, request.auth.uid)
+          && exists(/databases/$(database)/documents/rooms/$(roomId));
+
+        allow delete: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(memberUid)
+          && (
+            memberUid == request.auth.uid
+            || isAdmin()
+            || (
+              exists(/databases/$(database)/documents/rooms/$(roomId))
+              && (
+                isRoomOwnerUid(get(/databases/$(database)/documents/rooms/$(roomId)).data, request.auth.uid)
+                || isRoomCoHost(roomId, request.auth.uid)
+              )
+            )
+          );
+      }
+
+      // Room Live Chat & Gift Messages Subcollection (Immutable after creation)
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(roomId)
+          && isValidId(messageId)
+          && (resource == null || (resource != null && 'visibility' in existing() && existing().visibility == 'public'));
+
+        allow list: if isSignedIn()
+          && 'roomId' in resource.data
+          && resource.data.roomId == roomId
+          && 'visibility' in resource.data
+          && resource.data.visibility == 'public';
+
+        allow create: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(messageId)
+          && isValidRoomMessage(incoming())
+          && incoming().id == messageId
+          && incoming().roomId == roomId
+          && incoming().senderUid == request.auth.uid
+          && incoming().user.uid == request.auth.uid
+          && incoming().user.id == request.auth.uid
+          && incoming().createdAt == request.time
+          && (
+            isAdmin()
+            || !isRoomBlockedUser(roomId, request.auth.uid)
+          )
+          // Non-blocked authenticated users can send text/stickers validated by app permission logic; gifts remain strictly guarded
+          && exists(/databases/$(database)/documents/rooms/$(roomId))
+          && isAllowedRoomMessageWithRoomDoc(
+            get(/databases/$(database)/documents/rooms/$(roomId)).data,
+            incoming()
+          );
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(messageId)
+          && resource != null
+          && 'createdAt' in existing()
+          && existing().createdAt is timestamp
+          && request.time >= existing().createdAt + duration.value(86400, 's');
+      }
+
+      // Room Live Gifts Subcollection (/rooms/{roomId}/gifts/{giftId}, immutable after creation)
+      match /gifts/{giftId} {
+        allow get: if isSignedIn()
+          && isValidId(roomId)
+          && isValidId(giftId)
+          && (
+            resource == null
+            || (resource != null && 'visibility' in existing() && existing().visibility == 'public')
+          );
+
+        allow list: if isSignedIn()
+          && 'roomId' in resource.data
+          && resource.data.roomId == roomId
+          && 'visibility' in resource.data
+          && resource.data.visibility == 'public';
+
+        allow create: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(giftId)
+          && isValidRoomGift(incoming())
+          && incoming().id == giftId
+          && incoming().roomId == roomId
+          && incoming().senderId == request.auth.uid
+          && incoming().receiverId != request.auth.uid
+          && incoming().createdAt == request.time
+          && (isAdmin() || !isRoomBlockedUser(roomId, request.auth.uid))
+          && exists(/databases/$(database)/documents/rooms/$(roomId))
+          && !isPrivateRoomDoc(get(/databases/$(database)/documents/rooms/$(roomId)).data);
+
+        allow update: if false;
+
+        allow delete: if isAdmin();
+      }
+
+      // Targeted WebRTC Peer-to-Peer Voice & Music Signaling Subcollection
+      match /signals/{signalId} {
+        allow get: if isSignedIn()
+          && isValidId(roomId)
+          && isValidId(signalId)
+          && (
+            resource == null
+            || (resource != null && 'toUid' in existing() && existing().toUid == request.auth.uid)
+            || (resource != null && 'fromUid' in existing() && existing().fromUid == request.auth.uid)
+          );
+
+        allow list: if isSignedIn()
+          && 'roomId' in resource.data
+          && resource.data.roomId == roomId
+          && 'toUid' in resource.data
+          && resource.data.toUid == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(signalId)
+          && isValidRtcSignal(incoming())
+          && incoming().id == signalId
+          && incoming().roomId == roomId
+          && incoming().fromUid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/rooms/$(roomId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(signalId)
+          && isValidRtcSignal(incoming())
+          && incoming().id == signalId
+          && incoming().id == existing().id
+          && incoming().roomId == existing().roomId
+          && existing().fromUid == request.auth.uid
+          && incoming().fromUid == existing().fromUid
+          && incoming().toUid == existing().toUid
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'type',
+              'sdp',
+              'sessionId',
+              'createdAtMs',
+              'updatedAt'
+            ])
+          )
+          && exists(/databases/$(database)/documents/rooms/$(roomId));
+
+        allow delete: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(signalId)
+          && (
+            ('fromUid' in existing() && existing().fromUid == request.auth.uid)
+            || ('toUid' in existing() && existing().toUid == request.auth.uid)
+            || isAdmin()
+          );
+      }
+
+      // Shared Room Live Music Playback State Subcollection (stateId == 'music')
+      match /audioState/{stateId} {
+        allow get: if isSignedIn()
+          && isValidId(roomId)
+          && isValidId(stateId)
+          && stateId == 'music'
+          && (
+            resource == null
+            || (resource != null && 'visibility' in existing() && existing().visibility == 'public')
+          );
+
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(stateId)
+          && stateId == 'music'
+          && isValidRoomAudioState(incoming())
+          && incoming().id == 'music'
+          && incoming().roomId == roomId
+          && incoming().djUid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/rooms/$(roomId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(stateId)
+          && stateId == 'music'
+          && isValidRoomAudioState(incoming())
+          && incoming().id == existing().id
+          && incoming().roomId == existing().roomId
+          && incoming().djUid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'djUid',
+              'djName',
+              'trackId',
+              'title',
+              'artist',
+              'isPlaying',
+              'isLoop',
+              'volume',
+              'positionSec',
+              'startedAtMs',
+              'updatedAt'
+            ])
+          )
+          && exists(/databases/$(database)/documents/rooms/$(roomId));
+
+        allow delete: if false;
+      }
+
+      // Room Co-Hosts Subcollection (/rooms/{roomId}/coHosts/{coHostUid})
+      match /coHosts/{coHostUid} {
+        allow get: if isSignedIn()
+          && isValidId(roomId)
+          && isValidId(coHostUid)
+          && (
+            resource == null
+            || (resource != null && 'visibility' in existing() && existing().visibility == 'public')
+          );
+
+        allow list: if isSignedIn()
+          && 'roomId' in resource.data
+          && resource.data.roomId == roomId
+          && 'visibility' in resource.data
+          && resource.data.visibility == 'public';
+
+        allow create, update: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(coHostUid)
+          && isValidRoomCoHost(incoming())
+          && incoming().id == coHostUid
+          && incoming().uid == coHostUid
+          && incoming().roomId == roomId
+          && incoming().addedByUid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/rooms/$(roomId))
+          && !isRoomOwnerUid(get(/databases/$(database)/documents/rooms/$(roomId)).data, coHostUid)
+          && (
+            isAdmin()
+            || isRoomOwnerUid(get(/databases/$(database)/documents/rooms/$(roomId)).data, request.auth.uid)
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(coHostUid)
+          && resource != null
+          && (
+            isAdmin()
+            || coHostUid == request.auth.uid
+            || (
+              exists(/databases/$(database)/documents/rooms/$(roomId))
+              && isRoomOwnerUid(get(/databases/$(database)/documents/rooms/$(roomId)).data, request.auth.uid)
+            )
+          );
+      }
+
+      // Room Reported Users Subcollection (/rooms/{roomId}/reports/{reportId})
+      match /reports/{reportId} {
+        allow get: if isSignedIn()
+          && isValidId(roomId)
+          && isValidId(reportId)
+          && (
+            resource == null
+            || (resource != null && 'visibility' in existing() && existing().visibility == 'public')
+          );
+
+        allow list: if isSignedIn()
+          && 'roomId' in resource.data
+          && resource.data.roomId == roomId
+          && 'visibility' in resource.data
+          && resource.data.visibility == 'public';
+
+        allow create: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(reportId)
+          && isValidRoomUserReport(incoming())
+          && incoming().id == reportId
+          && incoming().roomId == roomId
+          && incoming().reporterUid == request.auth.uid
+          && incoming().targetUid != request.auth.uid
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/rooms/$(roomId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(reportId)
+          && isValidRoomUserReport(incoming())
+          && incoming().id == existing().id
+          && incoming().roomId == existing().roomId
+          && incoming().reporterUid == request.auth.uid
+          && incoming().reporterUid == existing().reporterUid
+          && incoming().targetUid == existing().targetUid
+          && incoming().updatedAt == request.time;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(reportId)
+          && resource != null
+          && (
+            existing().reporterUid == request.auth.uid
+            || isAdmin()
+            || (
+              exists(/databases/$(database)/documents/rooms/$(roomId))
+              && (
+                isRoomOwnerUid(get(/databases/$(database)/documents/rooms/$(roomId)).data, request.auth.uid)
+                || isRoomCoHost(roomId, request.auth.uid)
+              )
+            )
+          );
+      }
+
+      // Room Blocked Users Blocklist Subcollection (/rooms/{roomId}/blockedUsers/{blockedUid})
+      match /blockedUsers/{blockedUid} {
+        allow get: if isSignedIn()
+          && isValidId(roomId)
+          && isValidId(blockedUid)
+          && (
+            resource == null
+            || (resource != null && 'visibility' in existing() && existing().visibility == 'public')
+          );
+
+        allow list: if isSignedIn()
+          && 'roomId' in resource.data
+          && resource.data.roomId == roomId
+          && 'visibility' in resource.data
+          && resource.data.visibility == 'public';
+
+        allow create, update: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(blockedUid)
+          && isValidRoomBlockedUser(incoming())
+          && incoming().id == blockedUid
+          && incoming().uid == blockedUid
+          && incoming().roomId == roomId
+          && incoming().blockedByUid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/rooms/$(roomId))
+          && !isRoomOwnerUid(get(/databases/$(database)/documents/rooms/$(roomId)).data, blockedUid)
+          && (
+            isAdmin()
+            || isRoomOwnerUid(get(/databases/$(database)/documents/rooms/$(roomId)).data, request.auth.uid)
+            || isRoomCoHost(roomId, request.auth.uid)
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(blockedUid)
+          && resource != null
+          && (
+            isAdmin()
+            || (
+              exists(/databases/$(database)/documents/rooms/$(roomId))
+              && (
+                isRoomOwnerUid(get(/databases/$(database)/documents/rooms/$(roomId)).data, request.auth.uid)
+                || isRoomCoHost(roomId, request.auth.uid)
+              )
+            )
+          );
+      }
+    }
+
+    // Private 1-to-1 Direct Messages (Supports Text & Room Invite Links)
+    match /directMessages/{dmId} {
+      allow get: if isSignedIn()
+        && isValidId(dmId)
+        && (
+          resource == null
+          || (resource != null && 'senderUid' in existing() && existing().senderUid == request.auth.uid)
+          || (resource != null && 'receiverUid' in existing() && existing().receiverUid == request.auth.uid)
+        );
+
+      allow list: if isSignedIn()
+        && (
+          ('senderUid' in resource.data && resource.data.senderUid == request.auth.uid)
+          || ('receiverUid' in resource.data && resource.data.receiverUid == request.auth.uid)
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(dmId)
+        && isValidDirectMessage(incoming())
+        && incoming().id == dmId
+        && incoming().senderUid == request.auth.uid
+        && incoming().senderUser.uid == request.auth.uid
+        && incoming().senderUser.id == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(dmId)
+        && (
+          (
+            isValidDirectMessage(incoming())
+            && incoming().id == existing().id
+            && incoming().senderUid == existing().senderUid
+            && incoming().receiverUid == existing().receiverUid
+            && incoming().message == existing().message
+            && incoming().createdAt == existing().createdAt
+            && (
+              isAdmin()
+              || (
+                'receiverUid' in existing()
+                && existing().receiverUid == request.auth.uid
+                && incoming().diff(existing()).affectedKeys().hasOnly(['isRead'])
+                && incoming().isRead is bool
+              )
+            )
+          )
+          || (
+            'receiverUid' in existing()
+            && existing().receiverUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['isRead'])
+            && incoming().isRead is bool
+            && incoming().isRead == true
+            && incoming().senderUid == existing().senderUid
+            && incoming().receiverUid == existing().receiverUid
+            && incoming().message == existing().message
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // 1-to-1 Chat Threads (/chats/{chatId}) for Frequent Contacts, DM Invite Tracking & Live Typing Presence
+    match /chats/{chatId} {
+      allow get: if isSignedIn()
+        && isValidId(chatId)
+        && (
+          resource == null
+          || (
+            resource != null
+            && (
+              ('participants' in existing() && existing().participants is list && request.auth.uid in existing().participants)
+              || ('users' in existing() && existing().users is list && request.auth.uid in existing().users)
+              || ('userAId' in existing() && existing().userAId == request.auth.uid)
+              || ('userBId' in existing() && existing().userBId == request.auth.uid)
+              || ('senderUid' in existing() && existing().senderUid == request.auth.uid)
+              || ('receiverUid' in existing() && existing().receiverUid == request.auth.uid)
+              || ('senderId' in existing() && existing().senderId == request.auth.uid)
+              || ('receiverId' in existing() && existing().receiverId == request.auth.uid)
+            )
+          )
+          || isAdmin()
+        );
+
+      allow list: if isSignedIn()
+        && 'participants' in resource.data
+        && resource.data.participants is list
+        && request.auth.uid in resource.data.participants;
+
+      allow create: if isVerifiedUser()
+        && isValidId(chatId)
+        && isValidChatThread(incoming())
+        && incoming().id == chatId
+        && request.auth.uid in incoming().participants
+        && incoming().lastSenderId == request.auth.uid
+        && incoming().lastMessageTime == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            request.auth.uid == incoming().userAId
+            && (!('userBActive' in incoming()) || incoming().userBActive == null || incoming().userBActive == false)
+            && (!('userBTyping' in incoming()) || incoming().userBTyping == null || incoming().userBTyping == false)
+          )
+          || (
+            request.auth.uid == incoming().userBId
+            && (!('userAActive' in incoming()) || incoming().userAActive == null || incoming().userAActive == false)
+            && (!('userATyping' in incoming()) || incoming().userATyping == null || incoming().userATyping == false)
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(chatId)
+        && incoming().updatedAt == request.time
+        && (
+          // Fast-path A: Scoped participant userA updating own conversation activity/typing OR sending a DM
+          (
+            'userAId' in existing()
+            && existing().userAId == request.auth.uid
+            && hasAuthChatParticipant(existing())
+            && (!('userAActive' in incoming()) || incoming().userAActive == null || incoming().userAActive is bool)
+            && (!('userAActiveAtMs' in incoming()) || incoming().userAActiveAtMs == null || (incoming().userAActiveAtMs is number && incoming().userAActiveAtMs >= 0))
+            && (!('userATyping' in incoming()) || incoming().userATyping == null || incoming().userATyping is bool)
+            && (!('userATypingAtMs' in incoming()) || incoming().userATypingAtMs == null || (incoming().userATypingAtMs is number && incoming().userATypingAtMs >= 0))
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'userAActive',
+                'userAActiveAtMs',
+                'userATyping',
+                'userATypingAtMs',
+                'updatedAt'
+              ])
+              || (
+                isValidScopedChatSendCommon(incoming())
+                && isLeanChatUser(incoming().userA, request.auth.uid)
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'userA',
+                  'lastSenderId',
+                  'lastMessage',
+                  'lastMessageMs',
+                  'lastMessageTime',
+                  'userAActive',
+                  'userAActiveAtMs',
+                  'userATyping',
+                  'userATypingAtMs',
+                  'updatedAt'
+                ])
+              )
+            )
+          )
+          ||
+          // Fast-path B: Scoped participant userB updating own conversation activity/typing OR sending a DM
+          (
+            'userBId' in existing()
+            && existing().userBId == request.auth.uid
+            && hasAuthChatParticipant(existing())
+            && (!('userBActive' in incoming()) || incoming().userBActive == null || incoming().userBActive is bool)
+            && (!('userBActiveAtMs' in incoming()) || incoming().userBActiveAtMs == null || (incoming().userBActiveAtMs is number && incoming().userBActiveAtMs >= 0))
+            && (!('userBTyping' in incoming()) || incoming().userBTyping == null || incoming().userBTyping is bool)
+            && (!('userBTypingAtMs' in incoming()) || incoming().userBTypingAtMs == null || (incoming().userBTypingAtMs is number && incoming().userBTypingAtMs >= 0))
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'userBActive',
+                'userBActiveAtMs',
+                'userBTyping',
+                'userBTypingAtMs',
+                'updatedAt'
+              ])
+              || (
+                isValidScopedChatSendCommon(incoming())
+                && isLeanChatUser(incoming().userB, request.auth.uid)
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'userB',
+                  'lastSenderId',
+                  'lastMessage',
+                  'lastMessageMs',
+                  'lastMessageTime',
+                  'userBActive',
+                  'userBActiveAtMs',
+                  'userBTyping',
+                  'userBTypingAtMs',
+                  'updatedAt'
+                ])
+              )
+            )
+          )
+          ||
+          // Full Schema-Validated Chat Thread Update (Send DM, Self-Heal Legacy Thread, or Admin)
+          (
+            isValidChatThread(incoming())
+            && incoming().id == chatId
+            && isChatParticipantSetPreserved(chatId, existing(), incoming())
+            && (
+              // Bootstrapped Admin escape hatch (bounded by isVerifiedUser, isValidChatThread, updatedAt, participant set)
+              isAdmin()
+              ||
+              // Action 2a: Participant userA sending a message (updates thread preview & resets own typing flag)
+              (
+                request.auth.uid == incoming().userAId
+                && incoming().lastSenderId == request.auth.uid
+                && incoming().lastMessage.size() >= 1
+                && incoming().lastMessageTime == request.time
+                && isUserBPresencePreserved(existing(), incoming())
+                && isAllowedChatThreadAffectedKeys(existing(), incoming())
+              )
+              ||
+              // Action 2b: Participant userB sending a message (updates thread preview & resets own typing flag)
+              (
+                request.auth.uid == incoming().userBId
+                && incoming().lastSenderId == request.auth.uid
+                && incoming().lastMessage.size() >= 1
+                && incoming().lastMessageTime == request.time
+                && isUserAPresencePreserved(existing(), incoming())
+                && isAllowedChatThreadAffectedKeys(existing(), incoming())
+              )
+              ||
+              // Action 3a: Participant userA syncing activity/typing & normalizing thread while preserving preview and userB presence
+              (
+                request.auth.uid == incoming().userAId
+                && (
+                  ('lastSenderId' in existing() && existing().lastSenderId in incoming().participants && incoming().lastSenderId == existing().lastSenderId)
+                  || ((!('lastSenderId' in existing()) || !(existing().lastSenderId in incoming().participants)) && incoming().lastSenderId == request.auth.uid)
+                )
+                && (
+                  ('lastMessage' in existing() && existing().lastMessage is string && existing().lastMessage.size() <= 2000 && incoming().lastMessage == existing().lastMessage)
+                  || ((!('lastMessage' in existing()) || !(existing().lastMessage is string) || existing().lastMessage.size() > 2000) && incoming().lastMessage == '')
+                )
+                && (
+                  ('lastMessageTime' in existing() && existing().lastMessageTime is timestamp && incoming().lastMessageTime == existing().lastMessageTime)
+                  || ((!('lastMessageTime' in existing()) || !(existing().lastMessageTime is timestamp)) && incoming().lastMessageTime == request.time)
+                )
+                && isUserBPresencePreserved(existing(), incoming())
+                && isAllowedChatThreadAffectedKeys(existing(), incoming())
+              )
+              ||
+              // Action 3b: Participant userB syncing activity/typing & normalizing thread while preserving preview and userA presence
+              (
+                request.auth.uid == incoming().userBId
+                && (
+                  ('lastSenderId' in existing() && existing().lastSenderId in incoming().participants && incoming().lastSenderId == existing().lastSenderId)
+                  || ((!('lastSenderId' in existing()) || !(existing().lastSenderId in incoming().participants)) && incoming().lastSenderId == request.auth.uid)
+                )
+                && (
+                  ('lastMessage' in existing() && existing().lastMessage is string && existing().lastMessage.size() <= 2000 && incoming().lastMessage == existing().lastMessage)
+                  || ((!('lastMessage' in existing()) || !(existing().lastMessage is string) || existing().lastMessage.size() > 2000) && incoming().lastMessage == '')
+                )
+                && (
+                  ('lastMessageTime' in existing() && existing().lastMessageTime is timestamp && incoming().lastMessageTime == existing().lastMessageTime)
+                  || ((!('lastMessageTime' in existing()) || !(existing().lastMessageTime is timestamp)) && incoming().lastMessageTime == request.time)
+                )
+                && isUserAPresencePreserved(existing(), incoming())
+                && isAllowedChatThreadAffectedKeys(existing(), incoming())
+              )
+            )
+          )
+        );
+
+      allow delete: if false;
+
+      // 1-to-1 Chat Subcollection Messages (/chats/{chatId}/messages/{messageId})
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(chatId)
+          && isValidId(messageId)
+          && (
+            resource == null
+            || (
+              resource != null
+              && (
+                ('participants' in existing() && existing().participants is list && request.auth.uid in existing().participants)
+                || ('senderId' in existing() && existing().senderId == request.auth.uid)
+                || ('receiverId' in existing() && existing().receiverId == request.auth.uid)
+              )
+            )
+            || isAdmin()
+          );
+
+        allow list: if isSignedIn()
+          && 'chatId' in resource.data
+          && resource.data.chatId == chatId
+          && 'participants' in resource.data
+          && resource.data.participants is list
+          && request.auth.uid in resource.data.participants;
+
+        allow create: if isVerifiedUser()
+          && isValidId(chatId)
+          && isValidId(messageId)
+          && isValidChatSubMessage(incoming())
+          && incoming().id == messageId
+          && incoming().chatId == chatId
+          && incoming().senderId == request.auth.uid
+          && incoming().timestamp == request.time
+          && isParentChatParticipantAfter(chatId);
+
+        allow update, delete: if false;
+      }
+    }
+
+    // Cross-Room Live PK Battles (/pkBattles/{battleId})
+    match /pkBattles/{battleId} {
+      allow get: if isSignedIn()
+        && isValidId(battleId)
+        && (
+          resource == null
+          || (resource != null && 'visibility' in existing() && existing().visibility == 'public')
+        );
+
+      allow list: if isSignedIn()
+        && 'visibility' in resource.data
+        && resource.data.visibility == 'public';
+
+      allow create: if isVerifiedUser()
+        && isValidId(battleId)
+        && isValidPkBattle(incoming())
+        && incoming().id == battleId
+        && incoming().challengerAdminUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().challengerScore == 0
+        && incoming().targetScore == 0
+        && incoming().startedAtMs == 0
+        && incoming().endsAtMs == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && canCreatePkBattleRoomsGate(incoming().challengerRoomId, incoming().targetRoomId);
+
+      allow update: if isVerifiedUser()
+        && isValidId(battleId)
+        && isValidPkBattle(incoming())
+        && incoming().id == existing().id
+        && incoming().roomIds == existing().roomIds
+        && incoming().challengerRoomId == existing().challengerRoomId
+        && incoming().targetRoomId == existing().targetRoomId
+        && incoming().challengerAdminUid == existing().challengerAdminUid
+        && incoming().targetAdminUid == existing().targetAdminUid
+        && incoming().durationSec == existing().durationSec
+        && incoming().createdAtMs == existing().createdAtMs
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action A: Target Room Admin accepts pending PK battle request -> starts timer & battle across both rooms
+          (
+            existing().status == 'pending'
+            && incoming().status == 'active'
+            && incoming().challengerScore == 0
+            && incoming().targetScore == 0
+            && incoming().startedAtMs > 0
+            && incoming().endsAtMs == incoming().startedAtMs + existing().durationSec * 1000
+            && (
+              request.auth.uid == existing().targetAdminUid
+              || (existing().targetRoomId == 'room-101' && isAdmin())
+              || (
+                exists(/databases/$(database)/documents/rooms/$(existing().targetRoomId))
+                && getRoomAdminUid(get(/databases/$(database)/documents/rooms/$(existing().targetRoomId)).data) == request.auth.uid
+              )
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'startedAtMs',
+              'endsAtMs',
+              'targetAdminName',
+              'targetAdminPhoto',
+              'updatedAt'
+            ])
+          )
+          ||
+          // Action B: Target Room Admin declines pending PK battle request
+          (
+            existing().status == 'pending'
+            && incoming().status == 'declined'
+            && (
+              request.auth.uid == existing().targetAdminUid
+              || (existing().targetRoomId == 'room-101' && isAdmin())
+              || (
+                exists(/databases/$(database)/documents/rooms/$(existing().targetRoomId))
+                && getRoomAdminUid(get(/databases/$(database)/documents/rooms/$(existing().targetRoomId)).data) == request.auth.uid
+              )
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+          ||
+          // Action C: Challenger Room Admin cancels own pending PK battle request
+          (
+            existing().status == 'pending'
+            && incoming().status == 'cancelled'
+            && (
+              request.auth.uid == existing().challengerAdminUid
+              || (existing().challengerRoomId == 'room-101' && isAdmin())
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+          ||
+          // Action D: Verified Room Participant increments live gift score on active PK battle
+          (
+            existing().status == 'active'
+            && incoming().status == 'active'
+            && incoming().startedAtMs == existing().startedAtMs
+            && incoming().endsAtMs == existing().endsAtMs
+            && (
+              (
+                incoming().challengerScore > existing().challengerScore
+                && incoming().challengerScore <= existing().challengerScore + 200000
+                && incoming().targetScore == existing().targetScore
+                && incoming().diff(existing()).affectedKeys().hasOnly(['challengerScore', 'updatedAt'])
+              )
+              ||
+              (
+                incoming().targetScore > existing().targetScore
+                && incoming().targetScore <= existing().targetScore + 200000
+                && incoming().challengerScore == existing().challengerScore
+                && incoming().diff(existing()).affectedKeys().hasOnly(['targetScore', 'updatedAt'])
+              )
+            )
+          )
+          ||
+          // Action E: End active PK battle when timer completes or by either Room Admin
+          (
+            existing().status == 'active'
+            && incoming().status == 'ended'
+            && incoming().challengerScore == existing().challengerScore
+            && incoming().targetScore == existing().targetScore
+            && incoming().startedAtMs == existing().startedAtMs
+            && incoming().endsAtMs == existing().endsAtMs
+            && (
+              request.auth.uid == existing().challengerAdminUid
+              || request.auth.uid == existing().targetAdminUid
+              || isAdmin()
+              || request.time.toMillis() >= existing().endsAtMs - 5000
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // User Profile Posts (/userPosts/{postId}) & Atomic Per-User Likes (/userPosts/{postId}/likes/{likerUid})
+    match /userPosts/{postId} {
+      allow get: if isSignedIn()
+        && isValidId(postId)
+        && (
+          resource == null
+          || (resource != null && 'visibility' in existing() && existing().visibility == 'public')
+        );
+
+      allow list: if isSignedIn()
+        && 'visibility' in resource.data
+        && resource.data.visibility == 'public';
+
+      allow create: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidUserPost(incoming())
+        && incoming().id == postId
+        && incoming().authorUid == request.auth.uid
+        && incoming().likes.size() == 0
+        && incoming().likesCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/users/$(incoming().authorUid));
+
+      allow update: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidUserPost(incoming())
+        && incoming().id == existing().id
+        && incoming().visibility == existing().visibility
+        && incoming().authorUid == existing().authorUid
+        && incoming().imageUrl == existing().imageUrl
+        && incoming().createdAtMs == existing().createdAtMs
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action A: Verified Author editing post caption or refreshing authorUser snapshot (likes array preserved)
+          (
+            request.auth.uid == existing().authorUid
+            && incoming().likes == (('likes' in existing() && existing().likes is list) ? existing().likes : [])
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'caption',
+              'authorUser',
+              'likes',
+              'likesCount',
+              'updatedAt'
+            ])
+          )
+          ||
+          // Action B: Verified User toggling own UID in post likes array (exact set union/difference, zero duplicates)
+          (
+            canTogglePostLikesArray(existing(), incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'likes',
+              'likesCount',
+              'updatedAt'
+            ])
+          )
+          ||
+          // Action C: Bootstrapped Admin escape hatch
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'caption',
+              'authorUser',
+              'likes',
+              'likesCount',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(postId)
+        && (
+          (resource != null && existing().authorUid == request.auth.uid)
+          || isAdmin()
+        );
+
+      match /likes/{likerUid} {
+        allow get: if isSignedIn()
+          && isValidId(postId)
+          && isValidId(likerUid)
+          && (
+            request.auth.uid == likerUid
+            || resource == null
+            || (resource != null && 'visibility' in existing() && existing().visibility == 'public')
+          );
+
+        allow list: if isSignedIn()
+          && 'postId' in resource.data
+          && resource.data.postId == postId
+          && 'visibility' in resource.data
+          && resource.data.visibility == 'public';
+
+        allow create: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(likerUid)
+          && likerUid == request.auth.uid
+          && isValidUserPostLike(incoming())
+          && incoming().id == likerUid
+          && incoming().postId == postId
+          && incoming().likerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/userPosts/$(postId))
+          && existsAfter(/databases/$(database)/documents/userPosts/$(postId))
+          && getAfter(/databases/$(database)/documents/userPosts/$(postId)).data.likesCount
+            == get(/databases/$(database)/documents/userPosts/$(postId)).data.likesCount + 1;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(likerUid)
+          && resource != null
+          && (
+            (
+              existing().likerUid == request.auth.uid
+              && exists(/databases/$(database)/documents/userPosts/$(postId))
+              && existsAfter(/databases/$(database)/documents/userPosts/$(postId))
+              && getAfter(/databases/$(database)/documents/userPosts/$(postId)).data.likesCount
+                == get(/databases/$(database)/documents/userPosts/$(postId)).data.likesCount - 1
+            )
+            || (
+              exists(/databases/$(database)/documents/userPosts/$(postId))
+              && get(/databases/$(database)/documents/userPosts/$(postId)).data.authorUid == request.auth.uid
+              && !existsAfter(/databases/$(database)/documents/userPosts/$(postId))
+            )
+            || isAdmin()
+          );
+      }
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn()
+          && isValidId(postId)
+          && isValidId(commentId)
+          && (
+            resource == null
+            || ('visibility' in existing() && existing().visibility == 'public')
+          );
+
+        allow list: if isSignedIn()
+          && 'postId' in resource.data
+          && resource.data.postId == postId
+          && 'visibility' in resource.data
+          && resource.data.visibility == 'public';
+
+        allow create: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(commentId)
+          && isValidUserPostComment(incoming())
+          && incoming().id == commentId
+          && incoming().postId == postId
+          && incoming().authorUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/userPosts/$(postId));
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(commentId)
+          && resource != null
+          && (
+            existing().authorUid == request.auth.uid
+            || (
+              exists(/databases/$(database)/documents/userPosts/$(postId))
+              && get(/databases/$(database)/documents/userPosts/$(postId)).data.authorUid == request.auth.uid
+            )
+            || isAdmin()
+          );
+      }
+    }
+
+    // Shake and Chat Live Matchmaking Queue (/shakeQueue/{seekerUid})
+    match /shakeQueue/{seekerUid} {
+      allow get: if isSignedIn()
+        && isValidId(seekerUid)
+        && (
+          resource == null
+          || request.auth.uid == seekerUid
+          || ('visibility' in existing() && existing().visibility == 'public')
+        );
+
+      allow list: if isSignedIn()
+        && 'visibility' in resource.data
+        && resource.data.visibility == 'public';
+
+      allow create: if isVerifiedUser()
+        && isValidId(seekerUid)
+        && seekerUid == request.auth.uid
+        && isValidShakeQueueEntry(incoming())
+        && incoming().id == seekerUid
+        && incoming().uid == request.auth.uid
+        && incoming().status == 'searching'
+        && incoming().matchedSessionId == ''
+        && incoming().matchedByUid == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(seekerUid)
+        && isValidShakeQueueEntry(incoming())
+        && incoming().id == existing().id
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action A: Owner re-entering or refreshing own searching heartbeat
+          (
+            request.auth.uid == seekerUid
+            && incoming().status == 'searching'
+            && incoming().matchedSessionId == ''
+            && incoming().matchedByUid == ''
+          )
+          ||
+          // Action B: Another verified user atomically matching an open searching seeker into a new ShakeSession
+          (
+            request.auth.uid != seekerUid
+            && existing().status == 'searching'
+            && incoming().status == 'matched'
+            && incoming().alias == existing().alias
+            && incoming().matchedByUid == request.auth.uid
+            && isValidId(incoming().matchedSessionId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'matchedSessionId',
+              'matchedByUid',
+              'updatedAtMs',
+              'updatedAt'
+            ])
+            && existsAfter(/databases/$(database)/documents/shakeSessions/$(incoming().matchedSessionId))
+            && seekerUid in getAfter(/databases/$(database)/documents/shakeSessions/$(incoming().matchedSessionId)).data.participants
+            && request.auth.uid in getAfter(/databases/$(database)/documents/shakeSessions/$(incoming().matchedSessionId)).data.participants
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(seekerUid)
+        && resource != null
+        && (request.auth.uid == seekerUid || isAdmin());
+    }
+
+    // Anonymous & Secure 1-to-1 Shake and Chat Sessions (/shakeSessions/{sessionId})
+    match /shakeSessions/{sessionId} {
+      allow get: if isSignedIn()
+        && isValidId(sessionId)
+        && (
+          resource == null
+          || (
+            resource != null
+            && 'participants' in existing()
+            && existing().participants is list
+            && request.auth.uid in existing().participants
+          )
+        );
+
+      allow list: if isSignedIn()
+        && 'participants' in resource.data
+        && resource.data.participants is list
+        && request.auth.uid in resource.data.participants;
+
+      allow create: if isVerifiedUser()
+        && isValidId(sessionId)
+        && isValidShakeSession(incoming())
+        && incoming().id == sessionId
+        && request.auth.uid in incoming().participants
+        && incoming().status == 'active'
+        && incoming().revealA == false
+        && incoming().revealB == false
+        && (!('revealedUserA' in incoming()) || incoming().revealedUserA == null)
+        && (!('revealedUserB' in incoming()) || incoming().revealedUserB == null)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(sessionId)
+        && isValidShakeSession(incoming())
+        && incoming().id == existing().id
+        && incoming().participants == existing().participants
+        && incoming().userAId == existing().userAId
+        && incoming().userBId == existing().userBId
+        && incoming().aliasA == existing().aliasA
+        && incoming().aliasB == existing().aliasB
+        && incoming().createdAtMs == existing().createdAtMs
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && request.auth.uid in existing().participants
+        && (
+          // Action A: Either participant ending an active anonymous session
+          (
+            existing().status == 'active'
+            && incoming().status == 'ended'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+          ||
+          // Action B: Participant userA consenting to reveal own PublicUser profile
+          (
+            request.auth.uid == existing().userAId
+            && existing().status == 'active'
+            && incoming().status == 'active'
+            && incoming().revealA == true
+            && 'revealedUserA' in incoming()
+            && incoming().revealedUserA != null
+            && incoming().revealB == existing().revealB
+            && incoming().diff(existing()).affectedKeys().hasOnly(['revealA', 'revealedUserA', 'updatedAt'])
+          )
+          ||
+          // Action C: Participant userB consenting to reveal own PublicUser profile
+          (
+            request.auth.uid == existing().userBId
+            && existing().status == 'active'
+            && incoming().status == 'active'
+            && incoming().revealB == true
+            && 'revealedUserB' in incoming()
+            && incoming().revealedUserB != null
+            && incoming().revealA == existing().revealA
+            && incoming().diff(existing()).affectedKeys().hasOnly(['revealB', 'revealedUserB', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(sessionId)
+          && isValidId(messageId)
+          && (
+            resource == null
+            || (
+              resource != null
+              && 'participants' in existing()
+              && existing().participants is list
+              && request.auth.uid in existing().participants
+            )
+          );
+
+        allow list: if isSignedIn()
+          && 'sessionId' in resource.data
+          && resource.data.sessionId == sessionId
+          && 'participants' in resource.data
+          && resource.data.participants is list
+          && request.auth.uid in resource.data.participants;
+
+        allow create: if isVerifiedUser()
+          && isValidId(sessionId)
+          && isValidId(messageId)
+          && isValidShakeMessage(incoming())
+          && incoming().id == messageId
+          && incoming().sessionId == sessionId
+          && incoming().senderId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/shakeSessions/$(sessionId))
+          && get(/databases/$(database)/documents/shakeSessions/$(sessionId)).data.status == 'active'
+          && incoming().participants == get(/databases/$(database)/documents/shakeSessions/$(sessionId)).data.participants
+          && request.auth.uid in get(/databases/$(database)/documents/shakeSessions/$(sessionId)).data.participants;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // Hardened /chatRooms/{roomId}/gifts/{giftId} rules (strict schema, identity, timestamp, and non-private room enforcement)
+    match /chatRooms/{roomId}/gifts/{giftId} {
+      allow get: if isSignedIn()
+        && isValidId(roomId)
+        && isValidId(giftId)
+        && (
+          resource == null
+          || (resource != null && 'visibility' in existing() && existing().visibility == 'public')
+        );
+
+      allow list: if isSignedIn()
+        && 'roomId' in resource.data
+        && resource.data.roomId == roomId
+        && 'visibility' in resource.data
+        && resource.data.visibility == 'public';
+
+      allow create: if isVerifiedUser()
+        && isValidId(roomId)
+        && isValidId(giftId)
+        && isValidRoomGift(incoming())
+        && incoming().id == giftId
+        && incoming().roomId == roomId
+        && incoming().senderId == request.auth.uid
+        && incoming().receiverId != request.auth.uid
+        && incoming().createdAt == request.time
+        && (isAdmin() || !isRoomBlockedUser(roomId, request.auth.uid))
+        && (
+          (
+            exists(/databases/$(database)/documents/chatRooms/$(roomId))
+            && !isPrivateRoomDoc(get(/databases/$(database)/documents/chatRooms/$(roomId)).data)
+          )
+          || (
+            exists(/databases/$(database)/documents/rooms/$(roomId))
+            && !isPrivateRoomDoc(get(/databases/$(database)/documents/rooms/$(roomId)).data)
+          )
+        );
+
+      allow update: if false;
+
+      allow delete: if isAdmin();
+    }
+
+    // Coin Purchase Approval Requests (/coinRequests/{requestId})
+    match /coinRequests/{requestId} {
+      allow get: if isSignedIn()
+        && isValidId(requestId)
+        && (
+          resource == null
+          || isAdmin()
+          || ('userId' in existing() && existing().userId == request.auth.uid)
+        );
+
+      allow list: if isSignedIn()
+        && (
+          isAdmin()
+          || ('userId' in resource.data && resource.data.userId == request.auth.uid)
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidCoinRequest(incoming())
+        && incoming().id == requestId
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'PENDING'
+        && (!('rejectionReason' in incoming()) || incoming().rejectionReason == null)
+        && (!('reviewedByUid' in incoming()) || incoming().reviewedByUid == null)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidCoinRequest(incoming())
+        && isAdmin()
+        && existing().status in ['PENDING', 'REJECTED']
+        && incoming().status in ['PENDING', 'APPROVED', 'REJECTED']
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().coins == existing().coins
+        && incoming().priceLabel == existing().priceLabel
+        && incoming().paymentId == existing().paymentId
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdAtMs == existing().createdAtMs
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'rejectionReason',
+          'reviewedByUid',
+          'updatedAtMs',
+          'updatedAt'
+        ])
+        && (
+          incoming().status != 'REJECTED'
+          || ('rejectionReason' in incoming() && incoming().rejectionReason is string && incoming().rejectionReason.size() >= 1 && incoming().rejectionReason.size() <= 300)
+        )
+        && (
+          incoming().status != 'PENDING'
+          || !('rejectionReason' in incoming())
+          || incoming().rejectionReason == null
+        );
+
+      allow delete: if false;
+    }
+  }
+}
