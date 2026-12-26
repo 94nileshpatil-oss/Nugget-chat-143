@@ -269,7 +269,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        audioBridge.unregisterObserver()
-        audioBridge.releasePlayer()
+        if (::audioBridge.isInitialized) {
+            audioBridge.unregisterObserver()
+            audioBridge.releasePlayer()
+        }
     }
 }

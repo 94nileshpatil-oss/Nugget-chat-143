@@ -2,6 +2,7 @@ package com.nugget.chat
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -15,6 +16,7 @@ import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
@@ -31,19 +33,28 @@ import org.json.JSONObject
 class AuthManager(private val context: Context) {
 
     companion object {
+        private const val TAG = "AuthManager"
         const val DEFAULT_WEB_CLIENT_ID =
             "756822676543-99nggkr74mdobjfti6lejrf4261d8bm4.apps.googleusercontent.com"
         const val JS_BRIDGE_NAME = "NuggetNativeAuth"
     }
 
-    private val auth: FirebaseAuth = FirebaseAuth.getInstance()
+    private val auth: FirebaseAuth? = FirebaseApp.getApps(context)
+        .firstOrNull()
+        ?.let { FirebaseAuth.getInstance(it) }
     private val credentialManager: CredentialManager = CredentialManager.create(context)
 
+    init {
+        if (auth == null) {
+            Log.w(TAG, "Native Firebase is not configured; web Firebase authentication remains available")
+        }
+    }
+
     val currentUser: FirebaseUser?
-        get() = auth.currentUser
+        get() = auth?.currentUser
 
     val isAuthenticated: Boolean
-        get() = auth.currentUser != null
+        get() = auth?.currentUser != null
 
     private fun extractGoogleIdToken(response: GetCredentialResponse): String {
         val credential = response.credential
@@ -114,9 +125,11 @@ class AuthManager(private val context: Context) {
     suspend fun signInWithGoogle(
         webClientId: String = DEFAULT_WEB_CLIENT_ID
     ): Result<FirebaseUser> {
+        val firebaseAuth = auth
+            ?: return Result.failure(IllegalStateException("Firebase is not configured for native sign-in"))
         return signInAndGetIdToken(webClientId).mapCatching { idToken ->
             val firebaseCredential = GoogleAuthProvider.getCredential(idToken, null)
-            val authResult = auth.signInWithCredential(firebaseCredential).await()
+            val authResult = firebaseAuth.signInWithCredential(firebaseCredential).await()
             authResult.user ?: throw Exception("Firebase user is null after authentication")
         }
     }
@@ -127,7 +140,7 @@ class AuthManager(private val context: Context) {
      */
     suspend fun signOut() {
         runCatching {
-            auth.signOut()
+            auth?.signOut()
         }
         runCatching {
             credentialManager.clearCredentialState(ClearCredentialStateRequest())
@@ -153,9 +166,11 @@ class AuthManager(private val context: Context) {
                         val safeReqId = JSONObject.quote(requestId)
                         signInAndGetIdToken(webClientId)
                             .onSuccess { idToken ->
-                                runCatching {
-                                    val cred = GoogleAuthProvider.getCredential(idToken, null)
-                                    auth.signInWithCredential(cred).await()
+                                auth?.let { firebaseAuth ->
+                                    runCatching {
+                                        val cred = GoogleAuthProvider.getCredential(idToken, null)
+                                        firebaseAuth.signInWithCredential(cred).await()
+                                    }
                                 }
                                 val payload = JSONObject().apply {
                                     put("idToken", idToken)
