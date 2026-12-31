@@ -14,6 +14,7 @@ import android.webkit.ConsoleMessage
 import android.webkit.MimeTypeMap
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -108,13 +109,18 @@ class MainActivity : AppCompatActivity() {
         audioBridge.attachToWebView(webView)
 
         webView.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView?, url: String?) {
-                super.onPageFinished(view, url)
-                view?.evaluateJavascript(
-                    "document.getElementById('root')?.children.length ?? 0"
-                ) { result ->
-                    Log.i(TAG, "React root child count=$result url=$url")
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                if (request?.isForMainFrame == true || request?.url?.host == "localhost") {
+                    Log.e(
+                        TAG,
+                        "Web resource failed: ${request?.url} (${error?.errorCode}: ${error?.description})"
+                    )
                 }
+                super.onReceivedError(view, request, error)
             }
 
             override fun shouldInterceptRequest(
@@ -279,6 +285,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun serveBundledAsset(path: String): WebResourceResponse {
         val assetPath = path.ifEmpty { "index.html" }
+        Log.d(TAG, "Serving bundled asset: $assetPath")
         if (assetPath.split('/').any { it == ".." }) {
             return WebResourceResponse(
                 "text/plain",
@@ -295,7 +302,8 @@ class MainActivity : AppCompatActivity() {
                 .getMimeTypeFromExtension(assetPath.substringAfterLast('.', ""))
                 ?: "application/octet-stream"
             WebResourceResponse(mimeType, null, assets.open("public/$assetPath"))
-        } catch (_: FileNotFoundException) {
+        } catch (error: FileNotFoundException) {
+            Log.e(TAG, "Bundled asset not found: $assetPath", error)
             WebResourceResponse(
                 "text/plain",
                 "UTF-8",
@@ -311,6 +319,13 @@ class MainActivity : AppCompatActivity() {
         val roomId = extractRoomIdFromIntent(intent)
         val suffix = if (!roomId.isNullOrBlank()) "?room=$roomId" else ""
         webView.loadUrl("https://localhost/index.html$suffix")
+        webView.postDelayed({
+            webView.evaluateJavascript(
+                "document.getElementById('root')?.children.length ?? 0"
+            ) { result ->
+                Log.i(TAG, "React root child count=$result url=${webView.url}")
+            }
+        }, 30_000)
     }
 
     override fun onDestroy() {
