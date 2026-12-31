@@ -896,7 +896,7 @@ export const RoomBottomBar: React.FC<RoomBottomBarProps> = ({
             />
           </div>
 
-          {/* 3. Emoji, Sticker, Admin Tools (if Admin), and Send Icons (32px each) */}
+          {/* 3. Emoji, Sticker, and Send Icons (32px each) */}
           <div className="flex items-center gap-1.5 shrink-0">
             {/* Emoji Button (32x32px) */}
             <span
@@ -999,149 +999,6 @@ export const RoomBottomBar: React.FC<RoomBottomBarProps> = ({
               </button>
             </span>
 
-            {/* Compact Admin Host Controls Trigger (Seat, Battle, Music, Timer, Special, Event) */}
-            {isAdmin && (
-              <div className="relative flex items-center justify-center shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    playSound('click');
-                    setShowAdminMoreMenu((prev) => !prev);
-                  }}
-                  className={`relative w-[32px] h-[32px] rounded-full flex items-center justify-center active:scale-90 transition-all cursor-pointer ${
-                    showAdminMoreMenu
-                      ? 'bg-[#7696FF]/25 text-white border border-[#7696FF]/45'
-                      : 'text-white/95 hover:bg-white/10'
-                  }`}
-                  title="Room Controls & More"
-                  aria-label="Room Controls & More"
-                >
-                  <svg viewBox="0 0 28 28" className="w-5 h-5" fill="none">
-                    <circle cx="14" cy="14" r="10.5" stroke="currentColor" strokeWidth="2.1" />
-                    <circle cx="9.5" cy="14" r="1.5" fill="currentColor" />
-                    <circle cx="14" cy="14" r="1.5" fill="currentColor" />
-                    <circle cx="18.5" cy="14" r="1.5" fill="currentColor" />
-                  </svg>
-                  {(pendingSeatRequests.length > 0 || hasActivePkBattle || hasPendingPkRequest) && (
-                    <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#FF453A] ring-2 ring-[#1a1f2f]" />
-                  )}
-                </button>
-
-                {showAdminMoreMenu && (
-                  <>
-                    <div
-                      className="fixed inset-0 z-40"
-                      onClick={() => setShowAdminMoreMenu(false)}
-                    />
-                    <div className="absolute bottom-full right-0 mb-3 z-50 w-52 rounded-2xl bg-[#252b3d] border border-white/15 p-1.5 shadow-2xl space-y-0.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playSound('click');
-                          setShowAdminMoreMenu(false);
-                          if (onOpenSeatRequests) {
-                            onOpenSeatRequests();
-                          } else {
-                            onToggleSeat();
-                          }
-                        }}
-                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
-                      >
-                        <span>Seat Requests</span>
-                        {pendingSeatRequests.length > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-[#FF453A] text-[10px] font-bold">
-                            {pendingSeatRequests.length}
-                          </span>
-                        )}
-                      </button>
-
-                      {!isPrivateRoom && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            playSound('click');
-                            setShowAdminMoreMenu(false);
-                            onOpenPkBattle();
-                          }}
-                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
-                        >
-                          <span>Cross-Room PK Battle</span>
-                          {hasActivePkBattle && (
-                            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                          )}
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playSound('click');
-                          setShowAdminMoreMenu(false);
-                          onToggleMusic();
-                        }}
-                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
-                      >
-                        <span>{isBgmPlaying ? 'Music Controls (Playing)' : 'Room Music'}</span>
-                        {isBgmPlaying && <Volume2 className="w-3.5 h-3.5 text-amber-300" />}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playSound('click');
-                          setShowAdminMoreMenu(false);
-                          onOpenTimer();
-                        }}
-                        className="w-full flex items-center px-3 py-2 rounded-xl text-left text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
-                      >
-                        <span>Timer & Daily Rewards</span>
-                      </button>
-
-                      <div className="my-1 border-t border-white/10" />
-
-                      {ADMIN_MORE_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            playSound('click');
-                            setShowAdminMoreMenu(false);
-                            if (opt.label === 'Animated Stickers') {
-                              if (isChatLockedForUser) {
-                                onLockedChatAttempt?.();
-                                return;
-                              }
-                              setSelectedQuickGiftId(null);
-                              setMemberTray('special');
-                              return;
-                            }
-                            if (opt.label === 'Special Stickers') {
-                              if (isChatLockedForUser) {
-                                onLockedChatAttempt?.();
-                                return;
-                              }
-                              setSelectedQuickGiftId(null);
-                              setMemberTray('sticker');
-                              return;
-                            }
-                            if (onSelectAdminMenuOption) {
-                              onSelectAdminMenuOption(opt.label);
-                            } else {
-                              onOpenMore();
-                            }
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-white hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer"
-                        >
-                          {opt.icon}
-                          <span>{opt.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
             {/* Send Button (32x32px) */}
             <span
               onClick={(e) => {
@@ -1182,6 +1039,286 @@ export const RoomBottomBar: React.FC<RoomBottomBarProps> = ({
             </span>
           </div>
         </form>
+      )}
+
+      {/* ================= RESTORED ADMIN HOST CONTROLS BAR (Seat, Battle, Music, Timer, Special, More/Event) ================= */}
+      {isAdmin && !selectedQuickGift && (
+        <div className="relative w-full bg-[#151a2a] border-t border-white/10 px-2 py-1.5 flex items-center justify-around gap-1">
+          {/* 1. Seat / Seat Requests */}
+          <button
+            type="button"
+            onClick={() => {
+              playSound('click');
+              setShowAdminMoreMenu(false);
+              if (onOpenSeatRequests) {
+                onOpenSeatRequests();
+              } else {
+                onToggleSeat();
+              }
+            }}
+            className="relative flex flex-col items-center justify-center gap-0.5 min-w-[46px] py-1 px-1.5 rounded-xl text-white/90 hover:bg-white/10 active:scale-90 transition-all cursor-pointer"
+            title="Seat Requests"
+            aria-label="Seat Requests"
+          >
+            <span className="relative flex items-center justify-center w-6 h-6">
+              <svg
+                viewBox="0 0 24 24"
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M7 11V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v5" />
+                <path d="M5 11h14v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-3z" />
+                <path d="M8 16v4M16 16v4" />
+              </svg>
+              {pendingSeatRequests.length > 0 && (
+                <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#FF453A] text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-[#151a2a]">
+                  {pendingSeatRequests.length > 9 ? '9+' : pendingSeatRequests.length}
+                </span>
+              )}
+              {pendingSeatRequests.length === 0 && hasMyPendingSeatRequest && (
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-400 animate-pulse ring-2 ring-[#151a2a]" />
+              )}
+            </span>
+            <span className="text-[10px] font-medium leading-none text-white/80">Seat</span>
+          </button>
+
+          {/* 2. PK Battle (hidden in Private Couple Rooms) */}
+          {!isPrivateRoom && (
+            <button
+              type="button"
+              onClick={() => {
+                playSound('click');
+                setShowAdminMoreMenu(false);
+                onOpenPkBattle();
+              }}
+              className={`relative flex flex-col items-center justify-center gap-0.5 min-w-[46px] py-1 px-1.5 rounded-xl active:scale-90 transition-all cursor-pointer ${
+                hasActivePkBattle
+                  ? 'bg-rose-500/20 text-rose-300 border border-rose-400/35'
+                  : 'text-white/90 hover:bg-white/10'
+              }`}
+              title="Cross-Room PK Battle"
+              aria-label="Cross-Room PK Battle"
+            >
+              <span className="relative flex items-center justify-center w-6 h-6">
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M14.5 17.5 3 6V3h3l11.5 11.5" />
+                  <path d="m13 19 6-6" />
+                  <path d="m16 16 4 4" />
+                  <path d="m19 21 2-2" />
+                  <path d="M14.5 6.5 18 3h3v3l-3.5 3.5" />
+                  <path d="m5 14 4 4" />
+                  <path d="m7 17-3 3" />
+                  <path d="m3 19 2 2" />
+                </svg>
+                {hasActivePkBattle && (
+                  <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-emerald-400 animate-pulse ring-2 ring-[#151a2a]" />
+                )}
+                {!hasActivePkBattle && hasPendingPkRequest && (
+                  <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-[#FF453A] animate-pulse ring-2 ring-[#151a2a]" />
+                )}
+              </span>
+              <span className="text-[10px] font-medium leading-none text-white/80">Battle</span>
+            </button>
+          )}
+
+          {/* 3. Music */}
+          <button
+            type="button"
+            onClick={() => {
+              playSound('click');
+              setShowAdminMoreMenu(false);
+              onToggleMusic();
+            }}
+            className={`relative flex flex-col items-center justify-center gap-0.5 min-w-[46px] py-1 px-1.5 rounded-xl active:scale-90 transition-all cursor-pointer ${
+              isBgmPlaying
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-400/35'
+                : 'text-white/90 hover:bg-white/10'
+            }`}
+            title={isBgmPlaying ? 'Music Controls (Playing)' : 'Room Music'}
+            aria-label={isBgmPlaying ? 'Music Controls (Playing)' : 'Room Music'}
+          >
+            <span className="relative flex items-center justify-center w-6 h-6">
+              {isBgmPlaying ? (
+                <Volume2 className="w-5 h-5 text-amber-300 animate-pulse" />
+              ) : (
+                <Headphones className="w-5 h-5" />
+              )}
+            </span>
+            <span
+              className={`text-[10px] font-medium leading-none ${
+                isBgmPlaying ? 'text-amber-300' : 'text-white/80'
+              }`}
+            >
+              Music
+            </span>
+          </button>
+
+          {/* 4. Timer & Daily Rewards */}
+          <button
+            type="button"
+            onClick={() => {
+              playSound('click');
+              setShowAdminMoreMenu(false);
+              onOpenTimer();
+            }}
+            className="relative flex flex-col items-center justify-center gap-0.5 min-w-[46px] py-1 px-1.5 rounded-xl text-white/90 hover:bg-white/10 active:scale-90 transition-all cursor-pointer"
+            title="Timer & Daily Rewards"
+            aria-label="Timer & Daily Rewards"
+          >
+            <span className="flex items-center justify-center w-6 h-6">
+              <svg
+                viewBox="0 0 24 24"
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="13" r="8" />
+                <path d="M12 9v4l2.5 2.5" />
+                <path d="M9 2h6" />
+                <path d="M12 2v3" />
+              </svg>
+            </span>
+            <span className="text-[10px] font-medium leading-none text-white/80">Timer</span>
+          </button>
+
+          {/* 5. Special Reactions */}
+          <button
+            type="button"
+            disabled={isChatLockedForUser}
+            onClick={() => {
+              if (isChatLockedForUser) {
+                playSound('click');
+                onLockedChatAttempt?.();
+                return;
+              }
+              playSound('click');
+              setShowAdminMoreMenu(false);
+              setSelectedQuickGiftId(null);
+              setMemberTray((prev) => (prev === 'special' ? null : 'special'));
+            }}
+            className={`relative flex flex-col items-center justify-center gap-0.5 min-w-[46px] py-1 px-1.5 rounded-xl transition-all ${
+              isChatLockedForUser
+                ? 'opacity-45 text-white/70 cursor-not-allowed'
+                : memberTray === 'special'
+                  ? 'bg-pink-500/20 text-pink-200 border border-pink-400/35 active:scale-90 cursor-pointer'
+                  : 'text-white/90 hover:bg-white/10 active:scale-90 cursor-pointer'
+            }`}
+            title="Special Animated Reactions"
+            aria-label="Special Animated Reactions"
+          >
+            <span className="flex items-center justify-center w-6 h-6">
+              <SpecialReactionIcon
+                isActive={memberTray === 'special'}
+                isDisabled={isChatLockedForUser}
+                sizeClassName="w-5 h-5"
+              />
+            </span>
+            <span className="text-[10px] font-medium leading-none text-white/80">Special</span>
+          </button>
+
+          {/* 6. More (Create Event, Special Stickers, Animated Stickers, Members) */}
+          <div className="relative flex items-center justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                playSound('click');
+                setShowAdminMoreMenu((prev) => !prev);
+              }}
+              className={`relative flex flex-col items-center justify-center gap-0.5 min-w-[46px] py-1 px-1.5 rounded-xl active:scale-90 transition-all cursor-pointer ${
+                showAdminMoreMenu
+                  ? 'bg-[#7696FF]/25 text-white border border-[#7696FF]/45'
+                  : 'text-white/90 hover:bg-white/10'
+              }`}
+              title="More Admin Controls"
+              aria-label="More Admin Controls"
+            >
+              <span className="flex items-center justify-center w-6 h-6">
+                <svg viewBox="0 0 28 28" className="w-5 h-5" fill="none">
+                  <circle cx="14" cy="14" r="10.5" stroke="currentColor" strokeWidth="2.1" />
+                  <circle cx="9.5" cy="14" r="1.5" fill="currentColor" />
+                  <circle cx="14" cy="14" r="1.5" fill="currentColor" />
+                  <circle cx="18.5" cy="14" r="1.5" fill="currentColor" />
+                </svg>
+              </span>
+              <span className="text-[10px] font-medium leading-none text-white/80">More</span>
+            </button>
+
+            {showAdminMoreMenu && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setShowAdminMoreMenu(false)}
+                />
+                <div className="absolute bottom-full right-0 mb-2 z-50 w-52 rounded-2xl bg-[#252b3d] border border-white/15 p-1.5 shadow-2xl space-y-0.5">
+                  {ADMIN_MORE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        playSound('click');
+                        setShowAdminMoreMenu(false);
+                        if (opt.label === 'Animated Stickers') {
+                          if (isChatLockedForUser) {
+                            onLockedChatAttempt?.();
+                            return;
+                          }
+                          setSelectedQuickGiftId(null);
+                          setMemberTray('special');
+                          return;
+                        }
+                        if (opt.label === 'Special Stickers') {
+                          if (isChatLockedForUser) {
+                            onLockedChatAttempt?.();
+                            return;
+                          }
+                          setSelectedQuickGiftId(null);
+                          setMemberTray('sticker');
+                          return;
+                        }
+                        if (onSelectAdminMenuOption) {
+                          onSelectAdminMenuOption(opt.label);
+                        } else {
+                          onOpenMore();
+                        }
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-white hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer"
+                    >
+                      {opt.icon}
+                      <span>{opt.label}</span>
+                    </button>
+                  ))}
+                  <div className="my-1 border-t border-white/10" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSound('click');
+                      setShowAdminMoreMenu(false);
+                      onOpenMore();
+                    }}
+                    className="w-full flex items-center px-3 py-2 rounded-xl text-left text-xs font-semibold text-white hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer"
+                  >
+                    <span>Online Members</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       )}
 
       {/* Attached Special Animated Reactions & Stage Effects Drawer */}
