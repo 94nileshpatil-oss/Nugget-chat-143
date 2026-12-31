@@ -123,10 +123,27 @@ class MainActivity : AppCompatActivity() {
                 super.onReceivedError(view, request, error)
             }
 
+            override fun onPageStarted(
+                view: WebView?,
+                url: String?,
+                favicon: android.graphics.Bitmap?
+            ) {
+                Log.i(TAG, "Page started: $url")
+                super.onPageStarted(view, url, favicon)
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                Log.i(TAG, "Page finished: $url")
+                super.onPageFinished(view, url)
+            }
+
             override fun shouldInterceptRequest(
                 view: WebView?,
                 request: WebResourceRequest?
             ): WebResourceResponse? {
+                if (request?.url?.host == "localhost") {
+                    Log.d(TAG, "Intercepting web resource: ${request.url}")
+                }
                 request?.let { assetLoader.shouldInterceptRequest(it.url) }?.let { return it }
                 audioBridge.interceptAudioRequest(request)?.let { return it }
                 return super.shouldInterceptRequest(view, request)
@@ -298,9 +315,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         return try {
-            val mimeType = MimeTypeMap.getSingleton()
-                .getMimeTypeFromExtension(assetPath.substringAfterLast('.', ""))
-                ?: "application/octet-stream"
+            val extension = assetPath.substringAfterLast('.', "").lowercase()
+            val mimeType = when (extension) {
+                "js", "mjs" -> "text/javascript"
+                "css" -> "text/css"
+                "json", "map" -> "application/json"
+                "html" -> "text/html"
+                "svg" -> "image/svg+xml"
+                else -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
+                    ?: "application/octet-stream"
+            }
             WebResourceResponse(mimeType, null, assets.open("public/$assetPath"))
         } catch (error: FileNotFoundException) {
             Log.e(TAG, "Bundled asset not found: $assetPath", error)
