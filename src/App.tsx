@@ -8160,9 +8160,16 @@ export const App: React.FC = () => {
                 : null;
 
               return (
+                <>
                 <div
-                  style={{ right: '12px', zIndex: 40 }}
-                  className="absolute bottom-3 flex flex-col items-center gap-2.5 pointer-events-auto"
+                  style={{
+                    position: 'absolute',
+                    right: '10px',
+                    width: '50px',
+                    bottom: isLiveBattleActive ? '60px' : '12px',
+                    zIndex: 40,
+                  }}
+                  className="flex flex-col items-center gap-2.5 pointer-events-auto"
                 >
                   {/* Top: Daily Task / Floating Clipboard Checklist Button (no yellow box/border) */}
                   <button
@@ -8263,8 +8270,19 @@ export const App: React.FC = () => {
                     }
                   />
 
-                  {/* Bottom: Floating PK Battle Card (Shown ONLY while an accepted PK Battle is live) */}
-                  {isLiveBattleActive && (
+                </div>
+
+                {/* Bottom-Right Mini PK Battle Window (right 10px, bottom 8px, size 72x44) */}
+                {isLiveBattleActive && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      right: '10px',
+                      bottom: '8px',
+                      zIndex: 40,
+                    }}
+                    className="pointer-events-auto"
+                  >
                     <FloatingPKBattleWidget
                       homeUser={homeBattleUser}
                       rivalUser={rivalBattleUser}
@@ -8272,8 +8290,9 @@ export const App: React.FC = () => {
                       rivalScore={rivalScore}
                       onClick={() => setShowPKBattleModal(true)}
                     />
-                  )}
-                </div>
+                  </div>
+                )}
+                </>
               );
             })()}
           </div>

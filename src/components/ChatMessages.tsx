@@ -299,13 +299,15 @@ const RenderMessage = React.memo<RenderMessageProps>(
         style={{
           transformOrigin: 'bottom left',
           display: 'flex',
-          gap: '8px',
+          justifyContent: 'flex-start',
+          width: '100%',
+          gap: '6px',
           alignItems: 'flex-start',
           overflow: 'visible',
         }}
-        className="max-w-full select-none"
+        className="select-none"
       >
-        {/* Sender Avatar (48x48px circle, no frame) */}
+        {/* Sender Avatar (44x44px circle, no frame) */}
         <motion.button
           type="button"
           initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.86 }}
@@ -313,8 +315,8 @@ const RenderMessage = React.memo<RenderMessageProps>(
           transition={rowSpring}
           onClick={() => onSelectUser(msg.user)}
           style={{
-            width: '48px',
-            height: '48px',
+            width: '44px',
+            height: '44px',
             borderRadius: '50%',
             flexShrink: 0,
             marginTop: '2px',
@@ -333,13 +335,19 @@ const RenderMessage = React.memo<RenderMessageProps>(
           }
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={bubblePopTransition}
-          style={{ transformOrigin: 'bottom left', maxWidth: '68%', minWidth: '180px' }}
+          style={{
+            transformOrigin: 'bottom left',
+            width: 'fit-content',
+            maxWidth: 'min(calc(100% - 50px), 62vw)',
+            marginLeft: 0,
+            marginRight: 0,
+          }}
           className="relative min-w-0"
         >
           <UserStyledBubbleBox
             bubbleId={msg.user.equippedBubble}
             variant="room"
-            className="w-full"
+            wrapperStyle={{ width: 'fit-content', maxWidth: '100%' }}
             bubbleStyle={{
               padding: '10px 14px 12px',
               borderRadius: '4px 16px 16px 16px',
@@ -472,13 +480,15 @@ const RenderMessage = React.memo<RenderMessageProps>(
         }
         style={{
           display: 'flex',
-          gap: '8px',
+          justifyContent: 'flex-start',
+          width: '100%',
+          gap: '6px',
           alignItems: 'flex-start',
           overflow: 'visible',
         }}
-        className="max-w-full select-none"
+        className="select-none"
       >
-        {/* Entrant Circular Avatar (48x48px circle, no frame) */}
+        {/* Entrant Circular Avatar (44x44px circle, no frame) */}
         <motion.button
           type="button"
           initial={prefersReducedMotion ? { opacity: 0 } : { scale: 0.72, opacity: 0 }}
@@ -490,8 +500,8 @@ const RenderMessage = React.memo<RenderMessageProps>(
           }
           onClick={() => onSelectUser(msg.user)}
           style={{
-            width: '48px',
-            height: '48px',
+            width: '44px',
+            height: '44px',
             borderRadius: '50%',
             flexShrink: 0,
             marginTop: '2px',
@@ -503,8 +513,13 @@ const RenderMessage = React.memo<RenderMessageProps>(
 
         {/* Expensive 24K Gold & Royal Velvet Entrance Card */}
         <div
-          style={{ maxWidth: '68%', minWidth: '180px' }}
-          className="p-[1.5px] rounded-2xl bg-gradient-to-r from-amber-300/80 via-yellow-100/75 to-pink-400/70 shadow-[0_6px_22px_rgba(245,158,11,0.22),0_2px_10px_rgba(168,85,247,0.26)]"
+          style={{
+            width: 'fit-content',
+            maxWidth: 'min(calc(100% - 50px), 62vw)',
+            marginLeft: 0,
+            marginRight: 0,
+          }}
+          className="p-[1.5px] rounded-2xl bg-gradient-to-r from-amber-300/80 via-yellow-100/75 to-pink-400/70 shadow-[0_6px_22px_rgba(245,158,11,0.22),0_2px_10px_rgba(168,85,247,0.26)] min-w-0"
         >
           <div className="relative overflow-hidden rounded-[14.5px] bg-gradient-to-r from-[#1b0834] via-[#2c0d4d] to-[#160528] px-3.5 py-2.5">
             {/* Top 1px specular gold bevel */}
@@ -617,11 +632,13 @@ const RenderMessage = React.memo<RenderMessageProps>(
       style={{
         transformOrigin: 'bottom left',
         display: 'flex',
-        gap: '8px',
+        justifyContent: 'flex-start',
+        width: '100%',
+        gap: '6px',
         alignItems: 'flex-start',
         overflow: 'visible',
       }}
-      className="max-w-full select-none"
+      className="select-none"
     >
       {/* Standard / Sticker / Audio Emoji Message */}
       {(() => {
@@ -690,7 +707,7 @@ const RenderMessage = React.memo<RenderMessageProps>(
 
         return (
           <>
-            {/* Sender Avatar (48x48px circle, no frame) */}
+            {/* Sender Avatar (44x44px circle, no frame) */}
             <motion.button
               type="button"
               initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.86 }}
@@ -698,8 +715,8 @@ const RenderMessage = React.memo<RenderMessageProps>(
               transition={rowSpring}
               onClick={() => onSelectUser(msg.user)}
               style={{
-                width: '48px',
-                height: '48px',
+                width: '44px',
+                height: '44px',
                 borderRadius: '50%',
                 flexShrink: 0,
                 marginTop: '2px',
@@ -710,7 +727,7 @@ const RenderMessage = React.memo<RenderMessageProps>(
             </motion.button>
 
             {isSticker ? (
-              /* 2. Graphical Room Sticker Bubble (maxWidth 74%, 150x150 sticker, 44x44 corner swords) */
+              /* 2. Graphical Room Sticker Bubble (maxWidth min(calc(100% - 50px), 66vw), 150x150 sticker, 44x44 corner swords) */
               <motion.div
                 initial={
                   prefersReducedMotion
@@ -721,7 +738,10 @@ const RenderMessage = React.memo<RenderMessageProps>(
                 transition={bubblePopTransition}
                 style={{
                   transformOrigin: 'bottom left',
-                  maxWidth: '74%',
+                  width: 'fit-content',
+                  maxWidth: 'min(calc(100% - 50px), 66vw)',
+                  marginLeft: 0,
+                  marginRight: 0,
                   overflow: 'visible',
                 }}
                 className="min-w-0"
@@ -730,8 +750,7 @@ const RenderMessage = React.memo<RenderMessageProps>(
                   bubbleId={msg.user.equippedBubble}
                   variant="room"
                   overflowVisible
-                  className="inline-block max-w-full"
-                  wrapperStyle={{ overflow: 'visible' }}
+                  wrapperStyle={{ width: 'fit-content', maxWidth: '100%', overflow: 'visible' }}
                   bubbleStyle={{
                     padding: '10px 14px 14px',
                     borderRadius: '4px 18px 18px 18px',
@@ -752,6 +771,7 @@ const RenderMessage = React.memo<RenderMessageProps>(
                     style={{
                       width: '150px',
                       height: '150px',
+                      maxWidth: '100%',
                       marginTop: '8px',
                       display: 'block',
                     }}
@@ -767,7 +787,7 @@ const RenderMessage = React.memo<RenderMessageProps>(
                 </UserStyledBubbleBox>
               </motion.div>
             ) : (
-              /* 3. Text Message Bubble (width auto, minWidth 180px, maxWidth 68%, height auto) */
+              /* 3. Text Message Bubble (width fit-content, maxWidth min(calc(100% - 50px), 62vw), height auto) */
               <motion.div
                 initial={
                   prefersReducedMotion
@@ -778,9 +798,10 @@ const RenderMessage = React.memo<RenderMessageProps>(
                 transition={bubblePopTransition}
                 style={{
                   transformOrigin: 'bottom left',
-                  width: 'auto',
-                  minWidth: '180px',
-                  maxWidth: '68%',
+                  width: 'fit-content',
+                  maxWidth: 'min(calc(100% - 50px), 62vw)',
+                  marginLeft: 0,
+                  marginRight: 0,
                   height: 'auto',
                 }}
                 className="min-w-0"
@@ -788,8 +809,8 @@ const RenderMessage = React.memo<RenderMessageProps>(
                 <UserStyledBubbleBox
                   bubbleId={msg.user.equippedBubble}
                   variant="room"
-                  className="chat-message w-full"
-                  wrapperStyle={{ width: '100%' }}
+                  className="chat-message"
+                  wrapperStyle={{ width: 'fit-content', maxWidth: '100%' }}
                   bubbleStyle={{
                     padding: '10px 14px 12px',
                     borderRadius: '4px 16px 16px 16px',
@@ -907,7 +928,7 @@ export const ChatMessages: React.FC<ChatMessagesProps> = ({
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
-        padding: '12px 10px',
+        padding: '12px 70px 56px 10px',
         overflowY: 'auto',
         maskImage: 'linear-gradient(to bottom, transparent 0px, black 16px, black 100%)',
         WebkitMaskImage:

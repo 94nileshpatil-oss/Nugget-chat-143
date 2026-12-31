@@ -134,13 +134,14 @@ export const FloatingPKBattleWidget: React.FC<FloatingPKBattleWidgetProps> = ({
         playSound('click');
         onClick();
       }}
-      className="group relative w-[76px] min-h-[48px] rounded-[12px] bg-[#1e242d] border border-white/15 shadow-[0_6px_16px_rgba(0,0,0,0.55)] overflow-hidden flex flex-col cursor-pointer active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+      style={{ width: '72px', height: '44px' }}
+      className="group relative rounded-[10px] bg-[#1e242d] border border-white/15 shadow-[0_6px_16px_rgba(0,0,0,0.55)] overflow-hidden flex flex-col justify-between cursor-pointer active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
       title="Live PK Battle"
     >
       {/* Dual Square-Rounded Avatars + Center Crossed Swords Badge */}
-      <div className="relative px-[6px] pt-[6px] pb-[6px] flex items-center justify-between gap-[4px] w-full">
+      <div className="relative flex-1 px-[5px] flex items-center justify-between gap-[3px] w-full">
         {/* Left Player Portrait */}
-        <div className="w-[30px] h-[30px] rounded-[7px] border-[1.6px] border-white overflow-hidden bg-gradient-to-br from-sky-500 to-indigo-700 flex items-center justify-center shrink-0 shadow-sm">
+        <div className="w-[27px] h-[27px] rounded-[6px] border-[1.4px] border-white overflow-hidden bg-gradient-to-br from-sky-500 to-indigo-700 flex items-center justify-center shrink-0 shadow-sm">
           {showHomeImg ? (
             <img
               src={homeAvatar}
@@ -150,19 +151,19 @@ export const FloatingPKBattleWidget: React.FC<FloatingPKBattleWidgetProps> = ({
               className="w-full h-full object-cover"
             />
           ) : (
-            <span className="text-[10px] font-extrabold text-white tracking-tight">
+            <span className="text-[9px] font-extrabold text-white tracking-tight">
               {getSafeInitials(homeUser?.name, 'H')}
             </span>
           )}
         </div>
 
         {/* Center Overlapping Circle with Crossed Swords */}
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-[19px] h-[19px] rounded-full bg-[#363d48] border-[1.4px] border-white flex items-center justify-center shadow-[0_2px_6px_rgba(0,0,0,0.65)] text-white">
-          <CrossedSwordsIcon className="w-[11px] h-[11px] text-white" />
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-[17px] h-[17px] rounded-full bg-[#363d48] border-[1.2px] border-white flex items-center justify-center shadow-[0_2px_6px_rgba(0,0,0,0.65)] text-white">
+          <CrossedSwordsIcon className="w-[10px] h-[10px] text-white" />
         </div>
 
         {/* Right Rival Portrait */}
-        <div className="w-[30px] h-[30px] rounded-[7px] border-[1.6px] border-white overflow-hidden bg-gradient-to-br from-amber-600 to-stone-800 flex items-center justify-center shrink-0 shadow-sm">
+        <div className="w-[27px] h-[27px] rounded-[6px] border-[1.4px] border-white overflow-hidden bg-gradient-to-br from-amber-600 to-stone-800 flex items-center justify-center shrink-0 shadow-sm">
           {showRivalImg ? (
             <img
               src={rivalAvatar}
@@ -172,13 +173,13 @@ export const FloatingPKBattleWidget: React.FC<FloatingPKBattleWidgetProps> = ({
               className="w-full h-full object-cover"
             />
           ) : rivalUser?.name ? (
-            <span className="text-[10px] font-extrabold text-white tracking-tight">
+            <span className="text-[9px] font-extrabold text-white tracking-tight">
               {getSafeInitials(rivalUser.name, 'R')}
             </span>
           ) : (
             <svg
               viewBox="0 0 24 24"
-              className="w-4 h-4 text-amber-100/90"
+              className="w-3.5 h-3.5 text-amber-100/90"
               fill="currentColor"
               aria-hidden="true"
             >
@@ -190,7 +191,7 @@ export const FloatingPKBattleWidget: React.FC<FloatingPKBattleWidgetProps> = ({
       </div>
 
       {/* Bottom Emerald-Teal Battle Strip */}
-      <div className="w-full h-[6.5px] bg-[#0f5142] relative overflow-hidden">
+      <div className="w-full h-[5px] bg-[#0f5142] relative overflow-hidden shrink-0">
         <div className={`h-full bg-[#13b98e] transition-all duration-300 ${stripWidthClass}`} />
       </div>
     </button>

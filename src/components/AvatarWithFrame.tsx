@@ -28,7 +28,7 @@ const sizeClasses = {
   md: 'w-10 h-10 text-xs',
   lg: 'w-12 h-12 text-sm',
   seat: 'w-[84px] h-[84px] text-sm',
-  comment: 'w-[48px] h-[48px] text-xs',
+  comment: 'w-[44px] h-[44px] text-xs',
   xl: 'w-16 h-16 text-base',
   '2xl': 'w-20 h-20 text-lg',
   '3xl': 'w-24 h-24 sm:w-28 sm:h-28 text-xl',
