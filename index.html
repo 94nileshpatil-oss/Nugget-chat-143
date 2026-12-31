@@ -23,6 +23,50 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script>
+      (() => {
+        const showStartupError = (message, details = '') => {
+          const render = () => {
+            let panel = document.getElementById('startup-error');
+            if (!panel) {
+              panel = document.createElement('pre');
+              panel.id = 'startup-error';
+              panel.setAttribute('role', 'alert');
+              panel.style.cssText =
+                'position:fixed;inset:0;z-index:2147483647;overflow:auto;margin:0;padding:24px;background:#180b20;color:#fff;font:14px/1.5 monospace;white-space:pre-wrap;overflow-wrap:anywhere';
+              document.body.appendChild(panel);
+            }
+            panel.textContent =
+              `Nugget Chat could not start\n\n${message}` +
+              (details ? `\n\n${details}` : '');
+          };
+          if (document.body) render();
+          else document.addEventListener('DOMContentLoaded', render, { once: true });
+        };
+
+        window.onerror = (message, source, line, column, error) => {
+          const location = source ? `${source}:${line}:${column}` : '';
+          showStartupError(String(message), [location, error?.stack].filter(Boolean).join('\n'));
+          return false;
+        };
+        window.addEventListener('unhandledrejection', (event) => {
+          const reason = event.reason;
+          showStartupError(
+            reason?.message || String(reason),
+            reason?.stack || ''
+          );
+        });
+        window.addEventListener(
+          'error',
+          (event) => {
+            if (event.target instanceof HTMLScriptElement) {
+              showStartupError('Failed to load JavaScript file', event.target.src);
+            }
+          },
+          true
+        );
+      })();
+    </script>
   </head>
   <body class="bg-[#0a0214] text-white overflow-hidden select-none">
     <div id="root"></div>

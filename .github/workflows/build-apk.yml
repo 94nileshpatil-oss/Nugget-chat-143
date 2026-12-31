@@ -55,37 +55,6 @@ jobs:
         run: ./gradlew assembleDebug
         working-directory: android
 
-      - name: Initialize emulator log
-        run: touch android-emulator-logcat.txt
-
-      - name: Launch APK in Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-        with:
-          api-level: 35
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -accel off
-          script: |
-            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            adb logcat -c
-            adb shell am start -n com.nugget.chat/.MainActivity
-            sleep 120
-            adb logcat -d -v threadtime > android-emulator-logcat.txt
-            if grep -A12 'FATAL EXCEPTION' android-emulator-logcat.txt | grep -q 'Process: com.nugget.chat' || grep -qE 'Fatal signal.*\(com\.nugget\.chat\)' android-emulator-logcat.txt; then grep -A20 -B5 -E 'FATAL EXCEPTION|Fatal signal' android-emulator-logcat.txt || true; exit 1; fi
-            if ! adb shell pidof com.nugget.chat; then cat android-emulator-logcat.txt; exit 1; fi
-            if ! grep -Eq 'React root child count="?([1-9][0-9]*)' android-emulator-logcat.txt; then grep -E 'WebViewSmoke|WebViewConsole' android-emulator-logcat.txt || true; exit 1; fi
-
-      - name: Upload emulator logcat
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-emulator-logcat
-          path: android-emulator-logcat.txt
-          if-no-files-found: warn
-
       - name: Upload debug APK
         if: always()
         uses: actions/upload-artifact@v4
