@@ -77,11 +77,6 @@ class AuthManager(private val context: Context) {
         return try {
             val resolvedClientId = webClientId.ifBlank { DEFAULT_WEB_CLIENT_ID }
 
-            // Clear cached auto-select state first so user can always choose any Google account
-            runCatching {
-                credentialManager.clearCredentialState(ClearCredentialStateRequest())
-            }
-
             // Primary: Explicit Sign-In with Google sheet (shows all accounts + "Add another account")
             val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(resolvedClientId)
                 .build()

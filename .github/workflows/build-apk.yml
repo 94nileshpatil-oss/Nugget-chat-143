@@ -55,6 +55,20 @@ jobs:
         run: ./gradlew assembleDebug
         working-directory: android
 
+      - name: Report debug APK signing certificate
+        run: |
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$apksigner"
+          "$apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee android-signing-certificate.txt
+
+      - name: Upload signing certificate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NuggetChat-APK-Signing-Certificate
+          path: android-signing-certificate.txt
+          if-no-files-found: warn
+
       - name: Upload debug APK
         if: always()
         uses: actions/upload-artifact@v4

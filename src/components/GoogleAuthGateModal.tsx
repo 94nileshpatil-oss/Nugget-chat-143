@@ -38,6 +38,17 @@ let lastGisAccessToken: string | null = null;
 
 export const isInteractiveGoogleSignInActive = (): boolean => interactiveGoogleSignInActive;
 
+const formatGoogleAuthError = (error: unknown): string => {
+  const details =
+    typeof error === 'object' && error !== null
+      ? (error as { code?: unknown; message?: unknown })
+      : undefined;
+  const code = details?.code ? String(details.code) : '';
+  const message =
+    details?.message ? String(details.message) : error instanceof Error ? error.message : String(error);
+  return code ? `${code}: ${message}` : message;
+};
+
 export const markExplicitGoogleSessionUid = (uid: string): void => {
   if (!uid) return;
   try {
@@ -252,7 +263,12 @@ export const GoogleAuthGateModal: React.FC<GoogleAuthGateModalProps> = ({
     disableGoogleAutoSelectSafely();
 
     // Only accept redirect result if user explicitly triggered redirect sign-in in this tab
-    if (getApps().length > 0 && !isCrossOriginIframe() && hasPendingGoogleRedirectSession()) {
+    if (
+      !Capacitor.isNativePlatform() &&
+      getApps().length > 0 &&
+      !isCrossOriginIframe() &&
+      hasPendingGoogleRedirectSession()
+    ) {
       void getRedirectResult(auth)
         .then((redirectCred) => {
           if (!active) return;
@@ -358,7 +374,28 @@ export const GoogleAuthGateModal: React.FC<GoogleAuthGateModalProps> = ({
     interactiveGoogleSignInActive = true;
 
     try {
-      // Clear any previous Firebase / GIS / Native session so Google ALWAYS shows the explicit Account Chooser
+      const isReactNativeRuntime =
+        typeof navigator !== 'undefined' &&
+        (navigator as unknown as { product?: string }).product === 'ReactNative';
+      const hasNativeGoogleSignIn =
+        Capacitor.isNativePlatform() ||
+        isNativeGoogleBridgeAvailable() ||
+        isReactNativeRuntime ||
+        isEmbeddedMobileWebView();
+
+      if (hasNativeGoogleSignIn) {
+        try {
+          const profile = await signInWithNativeGoogleSdk(auth);
+          markExplicitGoogleSessionUid(profile.uid);
+          completeWithSelectedAccount(profile);
+        } catch (nativeErr) {
+          interactiveGoogleSignInActive = false;
+          setAuthError(formatGoogleAuthError(nativeErr));
+          setIsAuthenticating(false);
+        }
+        return;
+      }
+
       disableGoogleAutoSelectSafely();
       try {
         if (typeof navigator !== 'undefined' && navigator.credentials?.preventSilentAccess) {
@@ -369,42 +406,6 @@ export const GoogleAuthGateModal: React.FC<GoogleAuthGateModalProps> = ({
       }
       if (getApps().length > 0 && auth.currentUser) {
         await signOut(auth).catch(() => {});
-      }
-
-      const isReactNativeRuntime =
-        typeof navigator !== 'undefined' &&
-        (navigator as unknown as { product?: string }).product === 'ReactNative';
-
-      // 1. Native Google Sign-In (Android Credential Manager / Capacitor / React Native)
-      if (
-        Capacitor.isNativePlatform() ||
-        isNativeGoogleBridgeAvailable() ||
-        isReactNativeRuntime ||
-        isEmbeddedMobileWebView()
-      ) {
-        try {
-          const profile = await signInWithNativeGoogleSdk(auth);
-          markExplicitGoogleSessionUid(profile.uid);
-          completeWithSelectedAccount(profile);
-          return;
-        } catch (nativeErr) {
-          if (isUserCancelledAuthError(nativeErr)) {
-            interactiveGoogleSignInActive = false;
-            setAuthError('Google sign-in was cancelled. Tap Continue with Google to choose your account.');
-            setIsAuthenticating(false);
-            return;
-          }
-          // If native bridge is absent in generic mobile WebView, allow web fallback below
-          if (Capacitor.isNativePlatform() || isNativeGoogleBridgeAvailable()) {
-            interactiveGoogleSignInActive = false;
-            const errMsg = nativeErr instanceof Error ? nativeErr.message : '';
-            setAuthError(
-              errMsg || 'Native Google sign-in could not complete. Please check your Google account and try again.'
-            );
-            setIsAuthenticating(false);
-            return;
-          }
-        }
       }
 
       // 2. Firebase Web Popup with explicit account selection prompt
@@ -480,8 +481,7 @@ export const GoogleAuthGateModal: React.FC<GoogleAuthGateModalProps> = ({
     } catch (unexpectedErr) {
       interactiveGoogleSignInActive = false;
       setIsAuthenticating(false);
-      const msg = unexpectedErr instanceof Error ? unexpectedErr.message : '';
-      setAuthError(msg || 'Could not start Google sign-in. Please try again.');
+      setAuthError(formatGoogleAuthError(unexpectedErr) || 'Could not start Google sign-in. Please try again.');
     }
   };
 
@@ -595,7 +595,7 @@ export const GoogleAuthGateModal: React.FC<GoogleAuthGateModalProps> = ({
           </button>
 
           {authError && (
-            <p className="text-[11px] text-amber-300 font-medium mt-2.5 leading-snug">
+            <p role="alert" aria-live="assertive" className="text-[11px] text-amber-300 font-medium mt-2.5 leading-snug">
               {authError}
             </p>
           )}

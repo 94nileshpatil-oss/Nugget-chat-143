@@ -196,21 +196,13 @@ const requestTokenFromAndroidBridge = (
     if (!window.__nuggetNativeAuthCallbacks) {
       window.__nuggetNativeAuthCallbacks = {};
     }
-    const timeout = window.setTimeout(() => {
-      if (window.__nuggetNativeAuthCallbacks?.[requestId]) {
-        delete window.__nuggetNativeAuthCallbacks[requestId];
-      }
-      reject(new Error('Native Google Sign-In timed out.'));
-    }, 60000);
 
     window.__nuggetNativeAuthCallbacks[requestId] = {
       resolve: (payload) => {
-        window.clearTimeout(timeout);
         delete window.__nuggetNativeAuthCallbacks?.[requestId];
         resolve(payload);
       },
       reject: (err) => {
-        window.clearTimeout(timeout);
         delete window.__nuggetNativeAuthCallbacks?.[requestId];
         reject(err);
       },
@@ -219,7 +211,6 @@ const requestTokenFromAndroidBridge = (
     try {
       bridge.signIn(webClientId, requestId);
     } catch (err) {
-      window.clearTimeout(timeout);
       delete window.__nuggetNativeAuthCallbacks?.[requestId];
       reject(err instanceof Error ? err : new Error(String(err)));
     }
@@ -239,7 +230,6 @@ const requestTokenFromReactNativeWebView = (
     const cleanup = () => {
       window.removeEventListener('message', onMessage as EventListener);
       document.removeEventListener('message', onMessage as EventListener);
-      window.clearTimeout(timeout);
     };
 
     const onMessage = (event: MessageEvent) => {
@@ -260,11 +250,6 @@ const requestTokenFromReactNativeWebView = (
         // Ignore unrelated postMessage payloads
       }
     };
-
-    const timeout = window.setTimeout(() => {
-      cleanup();
-      reject(new Error('Native Google Sign-In cancelled or timed out.'));
-    }, 60000);
 
     window.addEventListener('message', onMessage as EventListener);
     document.addEventListener('message', onMessage as EventListener);
@@ -312,8 +297,20 @@ export const signInWithNativeGoogleSdk = async (
     throw new Error('Google Web Client ID is missing in Firebase configuration.');
   }
 
-  // Always clear any cached native Google session first so the OS shows the full account chooser
-  await signOutNativeGoogleSdk();
+  const androidBridge =
+    typeof window !== 'undefined'
+      ? window.NuggetNativeAuth || window.AndroidGoogleAuth
+      : undefined;
+  if (androidBridge) {
+    const tokens = await requestTokenFromAndroidBridge(androidBridge, webClientId);
+    const result = await signInFirebaseWithGoogleTokens(auth, tokens);
+    return {
+      uid: result.user.uid,
+      name: result.user.displayName || 'Google User',
+      email: result.user.email || 'user@gmail.com',
+      avatar: result.user.photoURL || undefined,
+    };
+  }
 
   // 1. @react-native-google-signin/google-signin Native SDK
   const rnGoogleSignin = await tryLoadReactNativeGoogleSignin();
@@ -341,23 +338,7 @@ export const signInWithNativeGoogleSdk = async (
     };
   }
 
-  // 3. Android Native Credential Manager JavascriptInterface (AuthManager.kt)
-  const androidBridge =
-    typeof window !== 'undefined'
-      ? window.NuggetNativeAuth || window.AndroidGoogleAuth
-      : undefined;
-  if (androidBridge) {
-    const tokens = await requestTokenFromAndroidBridge(androidBridge, webClientId);
-    const result = await signInFirebaseWithGoogleTokens(auth, tokens);
-    return {
-      uid: result.user.uid,
-      name: result.user.displayName || 'Google User',
-      email: result.user.email || 'user@gmail.com',
-      avatar: result.user.photoURL || undefined,
-    };
-  }
-
-  // 4. Other Capacitor Native Plugins fallback (FirebaseAuthentication / legacy bridge)
+  // Capacitor native auth plugin fallback
   if (Capacitor.isNativePlatform()) {
     const plugins = getCapacitorPlugins();
     if (plugins.FirebaseAuthentication) {
@@ -403,7 +384,7 @@ export const signInWithNativeGoogleSdk = async (
     }
   }
 
-  // 5. React Native WebView postMessage bridge
+  // React Native WebView postMessage bridge
   if (typeof window !== 'undefined' && window.ReactNativeWebView?.postMessage) {
     const tokens = await requestTokenFromReactNativeWebView(webClientId);
     const result = await signInFirebaseWithGoogleTokens(auth, tokens);
