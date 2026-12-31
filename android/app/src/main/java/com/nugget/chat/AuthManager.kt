@@ -1,7 +1,7 @@
 package com.nugget.chat
 
 import android.annotation.SuppressLint
-import android.content.Context
+import android.app.Activity
 import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
@@ -12,14 +12,13 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetCredentialResponse
 import androidx.credentials.exceptions.GetCredentialException
-import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -30,7 +29,7 @@ import org.json.JSONObject
  * Handles Native Google Sign-In authentication using Android Credential Manager
  * and Firebase Authentication — showing all device Google accounts + Add another account.
  */
-class AuthManager(private val context: Context) {
+class AuthManager(private val activity: Activity) {
 
     companion object {
         private const val TAG = "AuthManager"
@@ -39,10 +38,10 @@ class AuthManager(private val context: Context) {
         const val JS_BRIDGE_NAME = "NuggetNativeAuth"
     }
 
-    private val auth: FirebaseAuth? = FirebaseApp.getApps(context)
+    private val auth: FirebaseAuth? = FirebaseApp.getApps(activity)
         .firstOrNull()
         ?.let { FirebaseAuth.getInstance(it) }
-    private val credentialManager: CredentialManager = CredentialManager.create(context)
+    private val credentialManager: CredentialManager = CredentialManager.create(activity)
 
     init {
         if (auth == null) {
@@ -76,36 +75,22 @@ class AuthManager(private val context: Context) {
     ): Result<String> {
         return try {
             val resolvedClientId = webClientId.ifBlank { DEFAULT_WEB_CLIENT_ID }
-
-            // Primary: Explicit Sign-In with Google sheet (shows all accounts + "Add another account")
-            val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(resolvedClientId)
+            val googleIdOption = GetGoogleIdOption.Builder()
+                .setFilterByAuthorizedAccounts(false)
+                .setServerClientId(resolvedClientId)
+                .setAutoSelectEnabled(false)
                 .build()
-            val primaryRequest = GetCredentialRequest.Builder()
-                .addCredentialOption(signInWithGoogleOption)
+            val request = GetCredentialRequest.Builder()
+                .addCredentialOption(googleIdOption)
                 .build()
 
-            val response: GetCredentialResponse = try {
-                credentialManager.getCredential(
-                    request = primaryRequest,
-                    context = context
-                )
-            } catch (_: NoCredentialException) {
-                // Fallback: Unfiltered Google ID option across all accounts on device
-                val googleIdOption = GetGoogleIdOption.Builder()
-                    .setFilterByAuthorizedAccounts(false)
-                    .setServerClientId(resolvedClientId)
-                    .setAutoSelectEnabled(false)
-                    .build()
-                val fallbackRequest = GetCredentialRequest.Builder()
-                    .addCredentialOption(googleIdOption)
-                    .build()
-                credentialManager.getCredential(
-                    request = fallbackRequest,
-                    context = context
-                )
-            }
-
+            val response: GetCredentialResponse = credentialManager.getCredential(
+                request = request,
+                context = activity
+            )
             Result.success(extractGoogleIdToken(response))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: GetCredentialException) {
             Result.failure(e)
         } catch (e: Exception) {
@@ -176,9 +161,9 @@ class AuthManager(private val context: Context) {
                                 )
                             }
                             .onFailure { err ->
-                                val errName = err.javaClass.simpleName
-                                val errDetail = err.message ?: "Google Sign-In cancelled"
-                                val errMsg = JSONObject.quote("$errName: $errDetail")
+                                val errMsg = JSONObject.quote(
+                                    "${err.javaClass.name}: ${err.message.orEmpty()}"
+                                )
                                 webView.evaluateJavascript(
                                     "window.__nuggetNativeAuthCallbacks && window.__nuggetNativeAuthCallbacks[$safeReqId] && window.__nuggetNativeAuthCallbacks[$safeReqId].reject(new Error($errMsg));",
                                     null

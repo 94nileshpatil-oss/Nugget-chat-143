@@ -24,10 +24,13 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebViewAssetLoader
 import java.io.ByteArrayInputStream
 import java.io.FileNotFoundException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 
 /**
  * Main Android entry point hosting Nugget Chat with Native Google Credential Manager
@@ -44,6 +47,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var authManager: AuthManager
     private lateinit var audioBridge: MediaStoreAudioBridge
     private var pendingWebMicRequest: PermissionRequest? = null
+    private val authScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val micPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -102,7 +106,7 @@ class MainActivity : AppCompatActivity() {
         webView.clearCache(true)
 
         // Register Native Google Sign-In Credential Manager bridge (`window.NuggetNativeAuth`)
-        authManager.attachToWebView(webView, lifecycleScope)
+        authManager.attachToWebView(webView, authScope)
 
         // Register Native MediaStore Audio Bridge (`window.AndroidMediaStore` & `window.Android`)
         audioBridge = MediaStoreAudioBridge(this)
@@ -353,6 +357,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        authScope.cancel()
         super.onDestroy()
         if (::audioBridge.isInitialized) {
             audioBridge.unregisterObserver()
