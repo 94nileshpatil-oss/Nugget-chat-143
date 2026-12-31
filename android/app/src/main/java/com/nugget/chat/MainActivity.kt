@@ -7,8 +7,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Message
+import android.util.Log
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.ConsoleMessage
+import android.webkit.MimeTypeMap
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -21,6 +24,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.webkit.WebViewAssetLoader
+import java.io.ByteArrayInputStream
+import java.io.FileNotFoundException
 
 /**
  * Main Android entry point hosting Nugget Chat with Native Google Credential Manager
@@ -29,12 +35,11 @@ import androidx.lifecycle.lifecycleScope
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        private const val BUNDLED_ASSET_ENTRY = "public/index.html"
-        private const val LIVE_APP_URL =
-            "https://ais-pre-c466edsxlzz73bclgjrg3q-876849636160.asia-east1.run.app"
+        private const val TAG = "WebViewSmoke"
     }
 
     private lateinit var webView: WebView
+    private lateinit var assetLoader: WebViewAssetLoader
     private lateinit var authManager: AuthManager
     private lateinit var audioBridge: MediaStoreAudioBridge
     private var pendingWebMicRequest: PermissionRequest? = null
@@ -58,6 +63,14 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         authManager = AuthManager(this)
+        // ES modules fail under file:// origins; serve the bundled SPA from a secure local origin.
+        assetLoader = WebViewAssetLoader.Builder()
+            .setDomain("localhost")
+            .addPathHandler(
+                "/",
+                WebViewAssetLoader.PathHandler { path -> serveBundledAsset(path) }
+            )
+            .build()
         webView = WebView(this).apply {
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -97,12 +110,18 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                view?.evaluateJavascript(
+                    "document.getElementById('root')?.children.length ?? 0"
+                ) { result ->
+                    Log.i(TAG, "React root child count=$result url=$url")
+                }
             }
 
             override fun shouldInterceptRequest(
                 view: WebView?,
                 request: WebResourceRequest?
             ): WebResourceResponse? {
+                request?.let { assetLoader.shouldInterceptRequest(it.url) }?.let { return it }
                 audioBridge.interceptAudioRequest(request)?.let { return it }
                 return super.shouldInterceptRequest(view, request)
             }
@@ -158,6 +177,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
+                val message = "${consoleMessage.message()} at ${consoleMessage.sourceId()}:${consoleMessage.lineNumber()}"
+                if (consoleMessage.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                    Log.e(TAG, message)
+                } else {
+                    Log.d(TAG, message)
+                }
+                return true
+            }
+
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread {
                     val wantsAudio = request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
@@ -237,14 +266,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun hasBundledAssetEntry(): Boolean {
-        return try {
-            assets.open(BUNDLED_ASSET_ENTRY).use { true }
-        } catch (_: Exception) {
-            false
-        }
-    }
-
     private fun extractRoomIdFromIntent(intent: Intent?): String? {
         val data = intent?.data ?: return null
         val path = data.path.orEmpty()
@@ -256,15 +277,40 @@ class MainActivity : AppCompatActivity() {
         return data.getQueryParameter("room")
     }
 
+    private fun serveBundledAsset(path: String): WebResourceResponse {
+        val assetPath = path.ifEmpty { "index.html" }
+        if (assetPath.split('/').any { it == ".." }) {
+            return WebResourceResponse(
+                "text/plain",
+                "UTF-8",
+                403,
+                "Forbidden",
+                emptyMap(),
+                ByteArrayInputStream(ByteArray(0))
+            )
+        }
+
+        return try {
+            val mimeType = MimeTypeMap.getSingleton()
+                .getMimeTypeFromExtension(assetPath.substringAfterLast('.', ""))
+                ?: "application/octet-stream"
+            WebResourceResponse(mimeType, null, assets.open("public/$assetPath"))
+        } catch (_: FileNotFoundException) {
+            WebResourceResponse(
+                "text/plain",
+                "UTF-8",
+                404,
+                "Not Found",
+                emptyMap(),
+                ByteArrayInputStream(ByteArray(0))
+            )
+        }
+    }
+
     private fun loadInitialUrl(intent: Intent?) {
         val roomId = extractRoomIdFromIntent(intent)
-        if (hasBundledAssetEntry()) {
-            val suffix = if (!roomId.isNullOrBlank()) "?room=$roomId" else ""
-            webView.loadUrl("file:///android_asset/$BUNDLED_ASSET_ENTRY$suffix")
-        } else {
-            val suffix = if (!roomId.isNullOrBlank()) "?room=$roomId" else ""
-            webView.loadUrl("$LIVE_APP_URL/$suffix")
-        }
+        val suffix = if (!roomId.isNullOrBlank()) "?room=$roomId" else ""
+        webView.loadUrl("https://localhost/index.html$suffix")
     }
 
     override fun onDestroy() {

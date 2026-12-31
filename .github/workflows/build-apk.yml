@@ -43,7 +43,13 @@ jobs:
         run: npx cap sync android
 
       - name: Verify bundled web entry
-        run: test -s android/app/src/main/assets/public/index.html
+        run: |
+          test -s android/app/src/main/assets/public/index.html
+          grep -Eq 'src="\./assets/[^"]+\.js"' android/app/src/main/assets/public/index.html
+          grep -Eq 'href="\./assets/[^"]+\.css"' android/app/src/main/assets/public/index.html
+          for asset in $(grep -Eo '(src|href)="\./assets/[^"]+"' android/app/src/main/assets/public/index.html | cut -d '"' -f 2 | sed 's#^\./##'); do
+            test -s "android/app/src/main/assets/public/$asset"
+          done
 
       - name: Build debug APK
         run: ./gradlew assembleDebug
@@ -69,6 +75,7 @@ jobs:
             adb logcat -d -v threadtime > android-emulator-logcat.txt
             if grep -qE 'FATAL EXCEPTION|Fatal signal' android-emulator-logcat.txt; then grep -A20 -B5 -E 'FATAL EXCEPTION|Fatal signal' android-emulator-logcat.txt || true; exit 1; fi
             if ! adb shell pidof com.nugget.chat; then cat android-emulator-logcat.txt; exit 1; fi
+            if ! grep -Eq 'React root child count="?([1-9][0-9]*)' android-emulator-logcat.txt; then grep -E 'WebViewSmoke|WebViewConsole' android-emulator-logcat.txt || true; exit 1; fi
 
       - name: Upload emulator logcat
         if: always()
